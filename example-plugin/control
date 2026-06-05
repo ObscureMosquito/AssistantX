@@ -1,0 +1,9 @@
+Package: com.example.assistantx.plugin.coin
+Name: AssistantX Coin Flip
+Version: 1.0
+Architecture: iphoneos-arm
+Description: Example AssistantX plugin "flip a coin" answers Heads or Tails.
+Maintainer: Your Name
+Author: Also Your Name
+Section: Tweaks
+Depends: com.skyglow.assistantx

@@ -1,0 +1,20 @@
+.theos/
+packages/
+.DS_Store
+.claude/
+
+# Voice Recognition/ IS committed (4 MB: prebuilt libpocketsphinx.a, headers,
+# patched src, cmudict, and the Model Generator scripts the build needs).
+# Ignore only regeneratable object cruft.
+Voice\ Recognition/**/*.o
+*.pcm
+
+Plugins/**/*.asxplugin/
+Plugins/**/*.dylib
+layout/Library/Application Support/AssistantX/Plugins/
+
+example-plugin/.pkg/
+example-plugin/vocab.dict
+example-plugin/*.deb
+
+# Test plugin build output.

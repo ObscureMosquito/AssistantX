@@ -1,0 +1,10 @@
+Package: com.skyglow.assistantx
+Name: AssistantX
+Version: 1.0
+Architecture: iphoneos-arm
+Description: A local, fully offline Siri Server that uses Pocket-Sphinx for voice recognition, with support for custom intents.
+Maintainer: Requis
+Author: Requis
+Section: Tweaks
+Icon: file:///Library/PreferenceBundles/AssistantX-Settings.bundle/AssistantX.png
+Depends: mobilesubstrate (>= 0.9.5000), firmware (>> 5.9), firmware (<< 7.0)

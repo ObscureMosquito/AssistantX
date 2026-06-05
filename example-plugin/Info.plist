@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AXBundleIdentifier</key>
+	<string>com.example.assistantx.plugin.coin</string>
+	<key>AXDisplayName</key>
+	<string>Coin Flip</string>
+	<key>AXPluginVersion</key>
+	<string>1.0</string>
+	<key>AXABIVersion</key>
+	<integer>65537</integer>
+	<key>AXExecutable</key>
+	<string>Coin.dylib</string>
+	<key>AXMinHostVersion</key>
+	<string>1.0</string>
+</dict>
+</plist>
