@@ -17,7 +17,6 @@ include $(THEOS_MAKE_PATH)/tweak.mk
 
 SUBPROJECTS += AssistantdX
 SUBPROJECTS += AssistantX-Settings
-SUBPROJECTS += AssistantX-Settings-Loader
 include $(THEOS_MAKE_PATH)/aggregate.mk
 
 after-all::

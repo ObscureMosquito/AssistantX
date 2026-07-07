@@ -7,4 +7,4 @@ Maintainer: Requis
 Author: Requis
 Section: Tweaks
 Icon: file:///Library/PreferenceBundles/AssistantX-Settings.bundle/AssistantX.png
-Depends: mobilesubstrate (>= 0.9.5000), firmware (>> 5.9), firmware (<< 7.0)
+Depends: mobilesubstrate (>= 0.9.5000), firmware (>> 5.9), firmware (<< 7.0), preferenceloader
