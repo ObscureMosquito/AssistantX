@@ -1,6 +1,6 @@
 #import "AXPluginLoader.h"
 #import "AXHostAPI.h"
-#import "AXModelComposer.h"
+#import "AXGrammarComposer.h"
 #import "AXCrashGuard.h"
 #import "AssistantXPlugin.h"
 #import "../Core/AXIntentRegistry.h"
@@ -144,9 +144,8 @@ static BOOL AXLoadPluginAtPath(NSString *bundlePath, NSDictionary *prefs,
            iface->abiVersion);
 
     NSString *corpus = [bundlePath stringByAppendingPathComponent:@"vocab.corpus"];
-    NSString *vdict  = [bundlePath stringByAppendingPathComponent:@"vocab.dict"];
     if ([[NSFileManager defaultManager] fileExistsAtPath:corpus]) {
-        [vocabOut addObject:@{ @"corpus": corpus, @"dict": vdict }];
+        [vocabOut addObject:@{ @"corpus": corpus }];
     }
     return YES;
 }
@@ -189,6 +188,6 @@ void AXPluginLoaderLoadAll(void) {
         AX_LOG(@"plugin load complete: %lu/%lu loaded",
                (unsigned long)loaded, (unsigned long)seen);
 
-        [AXModelComposer composeWithPluginVocab:vocab];
+        [AXGrammarComposer composeWithPluginVocab:vocab];
     }
 }

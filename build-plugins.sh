@@ -13,8 +13,6 @@ LDID=$(command -v ldid 2>/dev/null || true)
 SHIM="$ROOT/AssistantdX/Plugin/AssistantXPluginSDK.m"
 SDKINC="$ROOT/AssistantdX/Plugin"
 COREINC="$ROOT/AssistantdX/Core"
-CMUDICT="$ROOT/Voice Recognition/pocketsphinx/model/en-us/cmudict-en-us.dict"
-BUILDDICT="$ROOT/Voice Recognition/Model Generator/build_dict.py"
 OUT="$ROOT/layout/Library/Application Support/AssistantX/Plugins"
 
 mkdir -p "$OUT"
@@ -39,10 +37,10 @@ for dir in "$ROOT"/Plugins/*/; do
         -o "$bundle/$name.dylib" "$dir"*.m "$SHIM"
 
     cp "$dir/Info.plist" "$bundle/Info.plist"
+    # vocab.corpus lines feed the vosk grammar directly; no pronunciation
+    # dictionary needed (that was a PocketSphinx requirement).
     if [ -f "$dir/vocab.corpus" ]; then
         cp "$dir/vocab.corpus" "$bundle/vocab.corpus"
-        python3 "$BUILDDICT" "$dir/vocab.corpus" "$CMUDICT" "$bundle/vocab.dict" \
-            >/dev/null 2>&1 || true
     fi
     [ -n "$LDID" ] && "$LDID" -S "$bundle/$name.dylib" || true
 

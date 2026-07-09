@@ -3,7 +3,7 @@
 #import <substrate.h>
 #import <pthread.h>
 
-#import "AXSphinx.h"
+#import "AXRecognizer.h"
 #import "AXInject.h"
 #import "AXAceSynth.h"
 #import "AXConfig.h"
@@ -72,7 +72,7 @@ static void AXTappingInputCallback(void *userData,
                                    const AudioStreamPacketDescription *pds) {
     @autoreleasepool {
         if (buf && buf->mAudioData && buf->mAudioDataByteSize > 0) {
-            [[AXSphinx sharedInstance]
+            [AXActiveRecognizer()
                 processSamples:(const int16_t *)buf->mAudioData
                          count:buf->mAudioDataByteSize / 2];
         }
@@ -142,7 +142,7 @@ static OSStatus replacement_AudioQueueDispose(AudioQueueRef aq,
             if (kAXOfflineMode) {
                 AXInjectBeginOfflineSession();
             }
-            [[AXSphinx sharedInstance] startUtterance];
+            [AXActiveRecognizer() startUtterance];
         }
     }
     %orig;
@@ -150,13 +150,13 @@ static OSStatus replacement_AudioQueueDispose(AudioQueueRef aq,
 
 - (void)voiceControllerDidStopRecording:(id)vc forReason:(int)reason {
     @autoreleasepool {
-        AXSphinx *sphinx = [AXSphinx sharedInstance];
-        NSString *hyp = [sphinx endUtterance];
+        id<AXRecognizer> rec = AXActiveRecognizer();
+        NSString *hyp = [rec endUtterance];
 
         if (kAXOfflineMode) {
             if (hyp.length > 0) {
                 AXInjectArmOfflineDelivery(hyp);
-            } else if (sphinx.deferredDecodeInFlight) {
+            } else if ([rec deferredDecodeInFlight]) {
                 AX_LOG(@"deferred decode in flight; spinner will show via natural %%orig");
             } else {
                 NSError *err = [NSError errorWithDomain:@"SiriSpeechErrorDomain"
@@ -196,7 +196,7 @@ static OSStatus replacement_AudioQueueDispose(AudioQueueRef aq,
         AXInjectInstall();
 
         if (kAXOfflineMode) {
-            [[AXSphinx sharedInstance] setDeferredDecodeHandler:^(NSString *hyp) {
+            [AXActiveRecognizer() setDeferredDecodeHandler:^(NSString *hyp) {
                 if (hyp.length > 0) {
                     AXInjectDeliverOffline(hyp);
                     return;
@@ -207,11 +207,11 @@ static OSStatus replacement_AudioQueueDispose(AudioQueueRef aq,
                     AX_LOG(@"deferred handler: no refId; cannot dismiss spinner");
                     return;
                 }
-                AXSphinxLoadOutcome outcome =
-                    [[AXSphinx sharedInstance] lastLoadOutcome];
+                AXRecognizerLoadOutcome outcome =
+                    [AXActiveRecognizer() lastLoadOutcome];
                 NSString *msg;
-                if (outcome == AXSphinxLoadOutcomeFailedFilesMissing ||
-                    outcome == AXSphinxLoadOutcomeFailedInitError) {
+                if (outcome == AXRecognizerLoadOutcomeFailedFilesMissing ||
+                    outcome == AXRecognizerLoadOutcomeFailedInitError) {
                     msg = @"There's a problem with the Assistant-X "
                           @"installation. Please reinstall the tweak.";
                     AX_LOG(@"deferred handler: load failed (outcome=%ld); "
@@ -229,7 +229,7 @@ static OSStatus replacement_AudioQueueDispose(AudioQueueRef aq,
             dispatch_async(dispatch_get_global_queue(
                 DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
                 AXPluginLoaderLoadAll();
-                [[AXSphinx sharedInstance] ensureLoaded];
+                [AXActiveRecognizer() ensureLoaded];
             });
         } else {
             AXPluginLoaderLoadAll();

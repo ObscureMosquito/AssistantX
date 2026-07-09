@@ -10,8 +10,6 @@ THEOS   ?= /Users/mauro/theos
 SDK     := $(THEOS)/sdks/iPhoneOS6.0.sdk
 AX      := ../AssistantdX
 SHIM    := $(AX)/Plugin/AssistantXPluginSDK.m
-GEN     := ../Voice Recognition/Model Generator
-CMUDICT := ../Voice Recognition/pocketsphinx/model/en-us/cmudict-en-us.dict
 
 CLANG := $(shell xcrun --sdk iphoneos --find clang 2>/dev/null || echo clang)
 LDID  := $(shell command -v ldid 2>/dev/null)
@@ -24,17 +22,16 @@ BUNDLE      := $(STAGE)$(INSTALL_DIR)/$(PLUGIN).asxplugin
 
 all: bundle
 
-vocab.dict: vocab.corpus
-	python3 "$(GEN)/build_dict.py" vocab.corpus "$(CMUDICT)" vocab.dict
-
-bundle: $(PLUGIN).m vocab.dict Info.plist
+# vocab.corpus lines feed the vosk grammar directly; no pronunciation
+# dictionary needed (that was a PocketSphinx requirement).
+bundle: $(PLUGIN).m Info.plist
 	rm -rf "$(BUNDLE)"
 	mkdir -p "$(BUNDLE)"
 	$(CLANG) -arch $(ARCH) -isysroot "$(SDK)" -miphoneos-version-min=6.0 -Wall -O2 \
 	  -I"$(AX)/Plugin" -I"$(AX)/Core" -dynamiclib -framework Foundation \
 	  -install_name $(PLUGIN).dylib -o "$(BUNDLE)/$(PLUGIN).dylib" $(PLUGIN).m "$(SHIM)"
 	cp Info.plist "$(BUNDLE)/Info.plist"
-	cp vocab.corpus vocab.dict "$(BUNDLE)/"
+	cp vocab.corpus "$(BUNDLE)/"
 ifneq ($(LDID),)
 	$(LDID) -S "$(BUNDLE)/$(PLUGIN).dylib"
 endif
@@ -49,4 +46,4 @@ package: bundle
 	@echo "built $(ID).deb"
 
 clean:
-	rm -rf "$(STAGE)" vocab.dict *.deb
+	rm -rf "$(STAGE)" *.deb
