@@ -113,9 +113,6 @@ def options(cfg):
 def convert(src, opts):
     n_layers = 1 + max(int(k.split(".")[2]) for k in src if k.startswith("encoder.layers."))
     att_left, att_right = opts["att_context"]
-    if opts["att_style"] == "chunked_limited" and att_right >= 0 and att_left < 0:
-        chunk = att_right + 1
-        att_left = -(-420 // chunk) * chunk
     d_model = src["encoder.layers.0.norm_out.weight"].shape[0]
     sub_ch = src["encoder.pre_encode.conv.0.weight"].shape[0]
     vocab = src["ctc_decoder.decoder_layers.0.weight"].shape[0]
@@ -144,12 +141,10 @@ def convert(src, opts):
         "xscale": int(opts["xscale"]),
         "conv_layer_norm": int(opts["conv_norm"] == "layer_norm"),
         "conv_causal": int(opts["conv_causal"]),
-        "conv_chunked": 0,
         "att_left": att_left,
         "att_right": att_right,
         "att_chunked": int(opts["att_style"] == "chunked_limited"),
         "hard_activations": 0,
-        "weights": "q8",
     }
     tensors, order = {}, []
 

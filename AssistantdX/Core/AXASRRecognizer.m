@@ -36,11 +36,9 @@ static double AXASRNow(void)
     float* pcm;
     long n;
     axasr_vad vad;
-    BOOL streaming;
     BOOL late;
     unsigned generation;
     BOOL clipped;
-    long fed;
     long specAt;
     int jobs;
     int cancel[AX_ASR_MAX_JOBS];
@@ -51,8 +49,6 @@ static double AXASRNow(void)
     volatile int dropped;
     long prevCandidate;
     int lastEarly;
-    axasr_stream* stream;
-    char* specText;
     long specDone;
     double specMs;
     axasr_pieces* pieces;
@@ -82,11 +78,6 @@ static double AXASRNow(void)
 
 - (void)dealloc
 {
-    if (stream) {
-        axasr_stream_free(stream);
-    }
-
-    free(specText);
     free(specPath);
     axasr_pieces_free(pieces);
     free(pcm);
@@ -175,10 +166,9 @@ static NSString* AXASRModelPath(NSString* language)
             int threads = AXASRCores() >= 2 ? 2 : 1;
             axasr_set_threads(engine, threads);
             double touch = axasr_touch(engine);
-            AX_LOG(@"loaded %@ for %@ (%.1f MB, %s, %d threads) in %.0f ms "
-                   @"(%.0f ms reading it in)",
-                   path.lastPathComponent, language, axasr_model_bytes(engine) / 1048576.0,
-                   axasr_can_stream(engine) ? "streaming" : "whole utterance", threads, AXASRNow() - t0, touch);
+            AX_LOG(@"loaded %@ for %@ (%.1f MB, %d threads) in %.0f ms (%.0f ms reading it in)",
+                   path.lastPathComponent, language, axasr_model_bytes(engine) / 1048576.0, threads, AXASRNow() - t0,
+                   touch);
             outcome = AXRecognizerLoadOutcomeLoaded;
         }
     }
@@ -311,22 +301,15 @@ static NSString* AXASRModelPath(NSString* language)
     axasr* engine = [self engineFor:u->generation waiting:0];
     if (!engine) {
         u->late = YES;
-    } else {
-        u->streaming = axasr_can_stream(engine);
     }
 
     _utt = u;
     if (!u->late) {
-        BOOL streaming = u->streaming;
         dispatch_async(_work, ^{
             @autoreleasepool {
                 double ms = axasr_touch(engine);
                 if (ms > 400) {
                     AX_LOG(@"model paged back in (%.0f ms)", ms);
-                }
-
-                if (streaming) {
-                    u->stream = axasr_stream_begin(engine);
                 }
             }
         });
@@ -363,37 +346,6 @@ static NSString* AXASRModelPath(NSString* language)
 
     int changed = axasr_vad_feed(&u->vad, dst, (int)count);
     long candidate = u->vad.candidate;
-    if (u->streaming) {
-        long upto = candidate >= 0 ? candidate : u->n;
-        if (upto > u->fed) {
-            long from = u->fed;
-            u->fed = upto;
-            dispatch_async(_work, ^{
-                if (u->stream) {
-                    axasr_stream_feed(u->stream, u->pcm + from, (int)(upto - from));
-                }
-            });
-        }
-
-        if (changed && candidate >= 0) {
-            u->specAt = candidate;
-            dispatch_async(_work, ^{
-                if (!u->stream) {
-                    return;
-                }
-
-                double t0 = AXASRNow();
-                char* text = axasr_stream_peek(u->stream, NULL);
-                free(u->specText);
-                u->specText = text;
-                u->specDone = candidate;
-                u->specMs = AXASRNow() - t0;
-            });
-        }
-
-        return;
-    }
-
     if (changed) {
         long prev = u->prevCandidate;
         u->prevCandidate = candidate;
@@ -529,12 +481,7 @@ static NSString* AXASRText(char* text)
             double t0 = AXASRNow();
             if (!engine) {
                 how = @"no model";
-            } else if (u->streaming && early && u->specDone == candidate) {
-                text = u->specText;
-                u->specText = NULL;
-                how =
-                    [NSString stringWithFormat:@"peek at %.2f s (%.0f ms)", candidate / (double)AX_ASR_RATE, u->specMs];
-            } else if (!u->streaming) {
+            } else {
                 if (!u->pieces) {
                     u->pieces = axasr_pieces_new(engine, &u->pieceOpts);
                 }
@@ -561,22 +508,6 @@ static NSString* AXASRText(char* text)
                     how = [how stringByAppendingFormat:@"; %d cut%s, the last at %.2f s", cuts, cuts == 1 ? "" : "s",
                                                        start / (double)AX_ASR_RATE];
                 }
-            } else if (u->streaming && u->stream) {
-                if (n > u->fed) {
-                    axasr_stream_feed(u->stream, u->pcm + u->fed, (int)(n - u->fed));
-                }
-
-                text = axasr_stream_finish(u->stream, NULL);
-                u->stream = NULL;
-                how = @"stream finished";
-            } else {
-                text = axasr_transcribe(engine, u->pcm, (int)n, NULL);
-                how = u->late ? @"whole utterance, after the model loaded" : @"whole utterance";
-            }
-
-            if (u->stream) {
-                axasr_stream_free(u->stream);
-                u->stream = NULL;
             }
 
             NSString* hyp = AXASRText(text);
@@ -603,11 +534,6 @@ static NSString* AXASRText(char* text)
     }
     [u retain];
     dispatch_async(_work, ^{
-        if (u->stream) {
-            axasr_stream_free(u->stream);
-            u->stream = NULL;
-        }
-
         [u release];
     });
 }

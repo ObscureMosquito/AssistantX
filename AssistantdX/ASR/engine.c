@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 #include <time.h>
 
 #include "axm.h"
@@ -14,7 +13,6 @@
 
 #ifdef __APPLE__
 #include <Accelerate/Accelerate.h>
-#include <mach/mach.h>
 #include <mach/mach_time.h>
 #endif
 
@@ -55,7 +53,6 @@ struct axasr
     int causal_sub_f;
     int norm_fixed;
     int norm_chunked;
-    int conv_chunked;
     int hard_act;
     const float *feat_mean, *feat_std;
     float ext_mean[128], ext_sd[128];
@@ -74,17 +71,14 @@ struct axasr
     ax_work wk;
     float** ptab;
     float** ptabp;
-    int ptab_p4;
     float *sub1, *sub2, *sub3;
     size_t sub1_cap, sub2_cap, sub3_cap;
-    int ptab_rows;
     char tapdir[512];
     double tw_re[256], tw_im[256];
     int rev[512];
 #ifdef __APPLE__
     FFTSetup fft_setup;
 #endif
-    struct stream_spare* volatile spare;
 };
 
 static const float* vec(axasr* a, const char* name, size_t count, int* missing)
@@ -190,7 +184,6 @@ axasr* axasr_open(const char* path, const char** err)
     a->causal_sub_f = axm_config_int(&a->f, "causal_subsampling_freq", a->causal_sub);
     a->norm_fixed = axm_config_int(&a->f, "normalize_fixed", 0);
     a->norm_chunked = axm_config_int(&a->f, "normalize_chunked", 0);
-    a->conv_chunked = axm_config_int(&a->f, "conv_chunked", 0);
     a->xscale = axm_config_int(&a->f, "xscale", 0);
     a->conv_ln = axm_config_int(&a->f, "conv_layer_norm", 0);
     a->conv_causal = axm_config_int(&a->f, "conv_causal", 0);
@@ -357,8 +350,6 @@ axasr* axasr_open(const char* path, const char** err)
     return a;
 }
 
-static void stream_spare_free(axasr* a);
-
 void axasr_close(axasr* a)
 {
     if (!a) {
@@ -384,7 +375,6 @@ void axasr_close(axasr* a)
     }
 
     free(a->fb4);
-    stream_spare_free(a);
     free(a->sub1);
     free(a->sub2);
     free(a->sub3);
@@ -397,12 +387,6 @@ void axasr_close(axasr* a)
     ax_work_free(&a->wk);
     axm_close(&a->f);
     free(a);
-}
-
-int axasr_can_stream(const axasr* a)
-{
-    return a->att_chunked && a->att_right >= 0 && a->att_left >= 0 && (a->conv_causal || a->conv_chunked) &&
-           !a->norm_feats;
 }
 
 size_t axasr_model_bytes(const axasr* a)
@@ -1607,7 +1591,7 @@ typedef struct
     const layer_t* l;
     float* out;
     const float* g;
-    int d, K, base, lo, hi, chunk;
+    int d, K, base, lo, hi;
 } dw_ctx;
 
 static void dw_frames(void* arg, int begin, int end)
@@ -1618,9 +1602,6 @@ static void dw_frames(void* arg, int begin, int end)
     for (int t = begin; t < end; t++) {
         float* o = c->out + (size_t)t * d;
         int hi = c->hi;
-        if (c->chunk > 0 && (t / c->chunk + 1) * c->chunk < hi) {
-            hi = (t / c->chunk + 1) * c->chunk;
-        }
 #ifdef AX_NEON_OPS
         if (d % 32 == 0 && K <= 32) {
             const float* xs[32];
@@ -1682,7 +1663,7 @@ static void conformer_layer(axasr* a, const layer_t* l, float* x, int T, bufs_t*
     double tc = ax_now_ms();
     ax_glu(b->h, T, d, b->g, a->hard_act);
     int pad = a->conv_causal ? K - 1 : (K - 1) / 2;
-    dw_ctx dc = {l, b->n, b->g, d, K, -pad, 0, T, a->conv_chunked ? a->att_right + 1 : 0};
+    dw_ctx dc = {l, b->n, b->g, d, K, -pad, 0, T};
     ax_parallel(a->wk.threads, T, dw_frames, &dc);
     if (a->conv_ln) {
         ax_layernorm(b->n, T, d, l->cn_g, l->cn_b, b->n);
@@ -1912,707 +1893,6 @@ int axasr_transcribe_path(axasr* a, const float* pcm, int n, axasr_stats* st, co
     free(b.s);
     *path_out = path;
     return T;
-}
-
-typedef struct
-{
-    float *k, *v;
-    float* g;
-    int hist;
-    float *kb, *vb;
-    size_t ring_bytes;
-    int start, cap;
-} lcache_t;
-
-static float* ring_map(size_t bytes)
-{
-#ifndef __APPLE__
-    (void)bytes;
-    return NULL;
-#else
-    vm_address_t base = 0, mirror;
-    vm_prot_t cur, max;
-    if (vm_allocate(mach_task_self(), &base, 2 * bytes, VM_FLAGS_ANYWHERE) != KERN_SUCCESS) {
-        return NULL;
-    }
-
-    mirror = base + bytes;
-    if (vm_remap(mach_task_self(), &mirror, bytes, 0, VM_FLAGS_FIXED | VM_FLAGS_OVERWRITE, mach_task_self(), base,
-                 FALSE, &cur, &max, VM_INHERIT_DEFAULT) != KERN_SUCCESS ||
-        mirror != base + bytes) {
-        vm_deallocate(mach_task_self(), base, 2 * bytes);
-        return NULL;
-    }
-    volatile float *a = (volatile float*)base, *b = (volatile float*)mirror;
-    a[0] = 1.0f;
-    int ok = b[0] == 1.0f;
-    a[0] = 0.0f;
-    if (!ok) {
-        vm_deallocate(mach_task_self(), base, 2 * bytes);
-        return NULL;
-    }
-
-    return (float*)base;
-#endif
-}
-
-static void ring_unmap(float* p, size_t bytes)
-{
-#ifdef __APPLE__
-    vm_deallocate(mach_task_self(), (vm_address_t)p, 2 * bytes);
-#else
-    (void)p;
-    (void)bytes;
-#endif
-}
-
-static void lcache_alloc_kv(lcache_t* c, int rows, int d)
-{
-#ifdef __APPLE__
-    size_t page = vm_page_size;
-#else
-    size_t page = (size_t)sysconf(_SC_PAGESIZE);
-#endif
-    size_t row = sizeof(float) * (size_t)d, unit = 1;
-    while ((row * unit) % page) {
-        unit++;
-    }
-    if (unit <= 64) {
-        int cap = (int)(((size_t)rows + unit - 1) / unit * unit);
-        size_t bytes = (size_t)cap * row;
-        c->kb = ring_map(bytes);
-        c->vb = c->kb ? ring_map(bytes) : NULL;
-        if (c->vb) {
-            c->ring_bytes = bytes;
-            c->cap = cap;
-            c->start = 0;
-            c->k = c->kb;
-            c->v = c->vb;
-#ifdef AX_ATT_PROFILE
-            static int said;
-            if (!said++) {
-                fprintf(stderr, "kv cache: rings of %d rows (%zu bytes, page %zu)\n", cap, bytes, page);
-            }
-#endif
-            return;
-        }
-
-        if (c->kb) {
-            ring_unmap(c->kb, bytes);
-        }
-
-        c->kb = NULL;
-    }
-
-    c->ring_bytes = 0;
-#ifdef AX_ATT_PROFILE
-    static int said_plain;
-    if (!said_plain++) {
-        fprintf(stderr, "kv cache: plain buffers (the ring was refused)\n");
-    }
-#endif
-    c->k = malloc(row * (size_t)rows);
-    c->v = malloc(row * (size_t)rows);
-}
-
-static void lcache_free(lcache_t* c)
-{
-    if (c->ring_bytes) {
-        ring_unmap(c->kb, c->ring_bytes);
-        ring_unmap(c->vb, c->ring_bytes);
-    } else {
-        free(c->k);
-        free(c->v);
-    }
-
-    free(c->g);
-}
-
-struct stream_spare
-{
-    lcache_t* lc;
-    bufs_t b;
-};
-
-static void stream_bufs_free(lcache_t* lc, bufs_t* b, int L)
-{
-    for (int i = 0; i < L; i++) {
-        lcache_free(&lc[i]);
-    }
-    free(lc);
-    free(b->n);
-    free(b->h);
-    free(b->o);
-    free(b->att);
-    free(b->s);
-}
-
-static void stream_spare_free(axasr* a)
-{
-    struct stream_spare* sp = a->spare;
-    if (sp && __sync_bool_compare_and_swap(&a->spare, sp, NULL)) {
-        stream_bufs_free(sp->lc, &sp->b, a->L);
-        free(sp);
-    }
-}
-
-struct axasr_stream
-{
-    axasr* a;
-    float* pcm;
-    int npcm, cappcm;
-    float* feat;
-    int nfeat, capfeat;
-    int chunk, keep, nc;
-    int e_done;
-    lcache_t* lc;
-    bufs_t b;
-    int prev;
-    char* text;
-    size_t len, cap;
-    double feed_ms;
-    float* tap_logits;
-    int borrowed_pcm;
-    char* peek_text;
-    int peek_npcm;
-    norm_sums ns;
-    int nnorm;
-};
-
-typedef struct
-{
-    const axasr* a;
-    const layer_t* l;
-    const bufs_t* b;
-    const lcache_t* c;
-    const float* ptab;
-    const float* ptabp;
-    int n, nc, chunk;
-} satt_ctx;
-
-static void attention_stream_heads(void* arg, int begin, int end)
-{
-    satt_ctx* c = arg;
-    int d = c->a->d, dk = d / c->a->H, n = c->n, nc = c->nc, nk = nc + n;
-    const bufs_t* b = c->b;
-#ifdef AX_A5_KERNELS
-    if (dk % 8 == 0) {
-        int slot;
-        float* work = att_work_get(att_work_floats(dk, nk, nk + AQ), &slot);
-        for (int h = begin; h < end; h++) {
-            for (int s0 = 0; s0 < n; s0 += AQ) {
-                int nq = n - s0 < AQ ? n - s0 : AQ;
-                att_blk jb = {nq,
-                              nk,
-                              dk,
-                              b->q + (size_t)s0 * b->qs + h * dk,
-                              b->qs,
-                              c->c->k + h * dk,
-                              d,
-                              c->c->v + h * dk,
-                              d,
-                              c->ptab ? c->ptab + h * dk : NULL,
-                              d,
-                              s0 + nc + c->chunk - 1,
-                              1,
-                              -1,
-                              c->l->pbu + h * dk,
-                              c->l->pbv + h * dk,
-                              1.0f / sqrtf((float)dk),
-                              b->att + (size_t)s0 * d + h * dk,
-                              d,
-                              NULL,
-                              c->ptabp ? c->ptabp + (size_t)h * c->a->ptab_p4 * 4 * dk : NULL};
-                attend_block(&jb, work);
-            }
-        }
-        att_work_put(slot);
-        return;
-    }
-#endif
-    float scale = 1.0f / sqrtf((float)dk);
-    float* s = b->s + (size_t)begin * nk;
-    for (int h = begin; h < end; h++, s += nk) {
-        for (int r = 0; r < n; r++) {
-            const float* qi = b->q + (size_t)r * b->qs + h * dk;
-            float qu[256], qv[256];
-            for (int e = 0; e < dk; e++) {
-                qu[e] = qi[e] + c->l->pbu[h * dk + e];
-                qv[e] = qi[e] + c->l->pbv[h * dk + e];
-            }
-            float mx = -1e30f;
-            for (int j = 0; j < nk; j++) {
-                const float* kj = c->c->k + (size_t)j * d + h * dk;
-                const float* pj = c->ptab + (size_t)(r + nc - j + c->chunk - 1) * d + h * dk;
-                float ac = 0, bd = 0;
-                for (int e = 0; e < dk; e++) {
-                    ac += qu[e] * kj[e];
-                    bd += qv[e] * pj[e];
-                }
-                s[j] = (ac + bd) * scale;
-                if (s[j] > mx) {
-                    mx = s[j];
-                }
-            }
-            float sum = 0;
-            for (int j = 0; j < nk; j++) {
-                s[j] = expf(s[j] - mx);
-                sum += s[j];
-            }
-            float inv = 1.0f / sum;
-            float* out = b->att + (size_t)r * d + h * dk;
-            for (int e = 0; e < dk; e++) {
-                out[e] = 0;
-            }
-            for (int j = 0; j < nk; j++) {
-                const float* vj = c->c->v + (size_t)j * d + h * dk;
-                float w = s[j] * inv;
-                for (int e = 0; e < dk; e++) {
-                    out[e] += w * vj[e];
-                }
-            }
-        }
-    }
-}
-
-static void conformer_layer_stream(axasr* a, const layer_t* l, lcache_t* c, const float* ptab, const float* ptabp,
-                                   float* x, int n, int nc, int chunk, bufs_t* b)
-{
-    int d = a->d, K = a->K;
-    ax_layernorm(x, n, d, l->ln_g[LN_FF1], l->ln_b[LN_FF1], b->n);
-    ffn(a, &l->ff1a, l->ff1a_b, &l->ff1b, l->ff1b_b, b->n, n, b, b->o);
-    ax_axpy(x, b->o, n * d, 0.5f);
-    ax_layernorm(x, n, d, l->ln_g[LN_ATT], l->ln_b[LN_ATT], b->n);
-    ax_linear(&l->qkv, l->qkv_b, b->n, n, b->h, &a->wk);
-#ifdef AX_ATT_PROFILE
-    double tkv = ax_now_ms();
-#endif
-    for (int r = 0; r < n; r++) {
-        memcpy(c->k + (size_t)(nc + r) * d, b->h + (size_t)r * 3 * d + d, sizeof(float) * d);
-        memcpy(c->v + (size_t)(nc + r) * d, b->h + (size_t)r * 3 * d + 2 * d, sizeof(float) * d);
-    }
-#ifdef AX_ATT_PROFILE
-    ax_prof.oth[1] += ax_now_ms() - tkv;
-#endif
-    b->q = b->h;
-    b->qs = 3 * d;
-    satt_ctx ac = {a, l, b, c, ptab, ptabp, n, nc, chunk};
-    double ta = ax_now_ms();
-    ax_parallel(a->wk.threads, a->H, attention_stream_heads, &ac);
-    ax_prof.attention += ax_now_ms() - ta;
-    ax_linear(&l->o, l->o_b, b->att, n, b->o, &a->wk);
-    ax_axpy(x, b->o, n * d, 1.0f);
-    ax_layernorm(x, n, d, l->ln_g[LN_CONV], l->ln_b[LN_CONV], b->n);
-    ax_linear(&l->pw1, l->pw1_b, b->n, n, b->h, &a->wk);
-    double tc = ax_now_ms();
-    int H = a->conv_causal ? K - 1 : (K - 1) / 2;
-    float* g = c->g + (size_t)H * d;
-    ax_glu(b->h, n, d, g, a->hard_act);
-    int first_valid = H - c->hist;
-    dw_ctx dc = {l, b->n, c->g, d, K, 0, first_valid, H + n, 0};
-    ax_parallel(a->wk.threads, n, dw_frames, &dc);
-    memmove(c->g, c->g + (size_t)n * d, sizeof(float) * (size_t)H * d);
-    c->hist = c->hist + n > H ? H : c->hist + n;
-    if (a->conv_ln) {
-        ax_layernorm(b->n, n, d, l->cn_g, l->cn_b, b->n);
-    }
-
-    ax_swish(b->n, n * d, a->hard_act);
-    ax_prof.conv += ax_now_ms() - tc;
-    ax_linear(&l->pw2, l->pw2_b, b->n, n, b->o, &a->wk);
-    ax_axpy(x, b->o, n * d, 1.0f);
-    ax_layernorm(x, n, d, l->ln_g[LN_FF2], l->ln_b[LN_FF2], b->n);
-    ffn(a, &l->ff2a, l->ff2a_b, &l->ff2b, l->ff2b_b, b->n, n, b, b->o);
-    ax_axpy(x, b->o, n * d, 0.5f);
-    ax_layernorm(x, n, d, l->ln_g[LN_OUT], l->ln_b[LN_OUT], x);
-}
-
-static void stream_text(axasr_stream* s, const float* logits, int n)
-{
-    axasr* a = s->a;
-    for (int t = 0; t < n; t++) {
-        const float* lt = logits + (size_t)t * a->vocab;
-        int best = argmax_first(lt, a->vocab);
-        if (best != s->prev && best != a->blank && best < a->ntok) {
-            const char* tk = a->tok[best];
-            size_t tl = strlen(tk);
-            if (s->len + tl + 4 > s->cap) {
-                s->cap = (s->len + tl + 4) * 2;
-                s->text = realloc(s->text, s->cap);
-            }
-
-            memcpy(s->text + s->len, tk, tl);
-            s->len += tl;
-        }
-
-        s->prev = best;
-    }
-}
-
-static void stream_chunk(axasr_stream* s, int n, int n1, int n2)
-{
-    axasr* a = s->a;
-    int d = a->d, e0 = s->e_done;
-#ifdef AX_ATT_PROFILE
-    double tch = ax_now_ms();
-#endif
-    float* x = malloc(sizeof(float) * (size_t)n * d);
-    subsample_rows(a, s->feat, 0, a->norm_chunked ? s->nnorm : s->nfeat, n1, n2, e0, e0 + n, x);
-#ifdef AX_ATT_PROFILE
-    double txs = ax_now_ms();
-#endif
-    if (a->xscale) {
-        float sc = sqrtf((float)d);
-        for (size_t i = 0; i < (size_t)n * d; i++) {
-            x[i] *= sc;
-        }
-    }
-#ifdef AX_ATT_PROFILE
-    ax_prof.oth[2] += ax_now_ms() - txs;
-#endif
-    for (int i = 0; i < a->L; i++) {
-        conformer_layer_stream(a, &a->layer[i], &s->lc[i], a->ptab[i], a->ptabp ? a->ptabp[i] : NULL, x, n, s->nc,
-                               s->chunk, &s->b);
-    }
-    float* logits = malloc(sizeof(float) * (size_t)n * a->vocab);
-    ax_linear(&a->ctc, a->ctc_b, x, n, logits, &a->wk);
-#ifdef AX_ATT_PROFILE
-    double ttx = ax_now_ms();
-#endif
-    stream_text(s, logits, n);
-#ifdef AX_ATT_PROFILE
-    ax_prof.oth[3] += ax_now_ms() - ttx;
-#endif
-    if (a->tapdir[0]) {
-        s->tap_logits = realloc(s->tap_logits, sizeof(float) * (size_t)(e0 + n) * a->vocab);
-        memcpy(s->tap_logits + (size_t)e0 * a->vocab, logits, sizeof(float) * (size_t)n * a->vocab);
-    }
-
-    free(logits);
-    free(x);
-    int total = s->nc + n, drop = total > s->keep ? total - s->keep : 0;
-#ifdef AX_ATT_PROFILE
-    double tmv = ax_now_ms();
-#endif
-    if (drop) {
-        for (int i = 0; i < a->L; i++) {
-            lcache_t* c = &s->lc[i];
-            if (c->ring_bytes) {
-                c->start += drop;
-                if (c->start >= c->cap) {
-                    c->start -= c->cap;
-                }
-
-                c->k = c->kb + (size_t)c->start * d;
-                c->v = c->vb + (size_t)c->start * d;
-                continue;
-            }
-
-            memmove(c->k, c->k + (size_t)drop * d, sizeof(float) * (size_t)(total - drop) * d);
-            memmove(c->v, c->v + (size_t)drop * d, sizeof(float) * (size_t)(total - drop) * d);
-        }
-    }
-#ifdef AX_ATT_PROFILE
-    ax_prof.oth[1] += ax_now_ms() - tmv;
-    ax_prof.oth[4] += ax_now_ms() - tch;
-#endif
-    s->nc = total - drop;
-    s->e_done += n;
-}
-
-static void stream_release(axasr_stream* s)
-{
-    axasr* a = s->a;
-    if (s->lc && s->lc[0].ring_bytes) {
-        struct stream_spare* sp = malloc(sizeof *sp);
-        if (sp) {
-            sp->lc = s->lc;
-            sp->b = s->b;
-            if (__sync_bool_compare_and_swap(&a->spare, NULL, sp)) {
-                s->lc = NULL;
-                return;
-            }
-
-            free(sp);
-        }
-    }
-
-    if (s->lc) {
-        stream_bufs_free(s->lc, &s->b, a->L);
-    }
-
-    s->lc = NULL;
-}
-
-axasr_stream* axasr_stream_begin(axasr* a)
-{
-    if (!axasr_can_stream(a)) {
-        return NULL;
-    }
-
-    axasr_stream* s = calloc(1, sizeof *s);
-    s->a = a;
-    s->chunk = a->att_right + 1;
-    s->keep = a->att_left / s->chunk * s->chunk;
-    int d = a->d, rows = s->keep + 2 * s->chunk - 1;
-    if (!a->ptab) {
-        a->ptab = calloc((size_t)a->L, sizeof(float*));
-        a->ptab_rows = rows;
-        float* pe = malloc(sizeof(float) * (size_t)rows * d);
-        float c = (float)(-(log(10000.0) / d));
-        for (int m = 0; m < rows; m++) {
-            float pos = (float)(m - (s->chunk - 1));
-            for (int i = 0; i < d / 2; i++) {
-                float div = expf((float)(2 * i) * c);
-                pe[(size_t)m * d + 2 * i] = sinf(pos * div);
-                pe[(size_t)m * d + 2 * i + 1] = cosf(pos * div);
-            }
-        }
-        for (int i = 0; i < a->L; i++) {
-            a->ptab[i] = malloc(sizeof(float) * (size_t)rows * d);
-            ax_linear(&a->layer[i].pos, NULL, pe, rows, a->ptab[i], &a->wk);
-        }
-#ifdef AX_A5_KERNELS
-        int dk = d / a->H;
-        if (dk % 8 == 0) {
-            a->ptab_p4 = (rows + 3) / 4;
-            a->ptabp = calloc((size_t)a->L, sizeof(float*));
-            for (int i = 0; i < a->L; i++) {
-                a->ptabp[i] = calloc((size_t)a->H * a->ptab_p4 * 4 * dk, sizeof(float));
-                for (int h = 0; h < a->H; h++) {
-                    pack_panels4(a->ptab[i] + h * dk, rows, d, dk, a->ptabp[i] + (size_t)h * a->ptab_p4 * 4 * dk);
-                }
-                free(a->ptab[i]);
-                a->ptab[i] = NULL;
-            }
-        }
-#endif
-        free(pe);
-    }
-
-    int n = s->chunk, big = a->ff > 3 * d ? a->ff : 3 * d, nk = s->keep + s->chunk;
-    struct stream_spare* sp = a->spare;
-    if (sp && __sync_bool_compare_and_swap(&a->spare, sp, NULL)) {
-        s->lc = sp->lc;
-        s->b = sp->b;
-        free(sp);
-        for (int i = 0; i < a->L; i++) {
-            lcache_t* c = &s->lc[i];
-            c->start = 0;
-            c->k = c->kb;
-            c->v = c->vb;
-            c->hist = 0;
-            memset(c->g, 0, sizeof(float) * (size_t)(a->K - 1 + s->chunk) * d);
-        }
-    } else {
-        s->lc = calloc((size_t)a->L, sizeof *s->lc);
-        for (int i = 0; i < a->L; i++) {
-            lcache_alloc_kv(&s->lc[i], s->keep + s->chunk, d);
-            s->lc[i].g = calloc((size_t)(a->K - 1 + s->chunk) * d, sizeof(float));
-        }
-        s->b.n = malloc(sizeof(float) * (size_t)n * d);
-        s->b.h = malloc(sizeof(float) * (size_t)n * big);
-        s->b.o = malloc(sizeof(float) * (size_t)n * d);
-        s->b.att = malloc(sizeof(float) * (size_t)n * d);
-        s->b.s = malloc(sizeof(float) * (size_t)a->H * nk);
-    }
-
-    s->b.q = NULL;
-    s->prev = -1;
-    s->cap = 64;
-    s->text = malloc(s->cap);
-    return s;
-}
-
-static int stage_rows(const axasr* a, int n)
-{
-    return n <= 0 ? 0 : a->causal_sub ? (n + 1) / 2 : n / 2;
-}
-
-void axasr_stream_feed(axasr_stream* s, const float* pcm, int n)
-{
-    axasr* a = s->a;
-    double t0 = ax_now_ms();
-    if (s->npcm + n > s->cappcm) {
-        s->cappcm = (s->npcm + n) * 2 + 16000;
-        s->pcm = realloc(s->pcm, sizeof(float) * (size_t)s->cappcm);
-    }
-
-    memcpy(s->pcm + s->npcm, pcm, sizeof(float) * (size_t)n);
-    s->npcm += n;
-    int ready = s->npcm >= a->n_fft / 2 ? (s->npcm - a->n_fft / 2) / a->hop + 1 : 0;
-    if (ready > s->npcm / a->hop) {
-        ready = s->npcm / a->hop;
-    }
-
-    if (ready > s->capfeat) {
-        s->capfeat = ready * 2 + 100;
-        s->feat = realloc(s->feat, sizeof(float) * (size_t)s->capfeat * a->n_mels);
-    }
-
-    for (; s->nfeat < ready; s->nfeat++) {
-        feature_frame(a, s->pcm, s->npcm, s->nfeat, s->feat + (size_t)s->nfeat * a->n_mels);
-    }
-    int usable = s->nfeat;
-    if (a->norm_chunked) {
-        int C = norm_chunk_frames(a);
-        while (s->nfeat - s->nnorm >= C) {
-            norm_sums_add(&s->ns, s->feat, s->nnorm, s->nnorm + C, a->n_mels);
-            norm_apply(&s->ns, s->feat, s->nnorm, s->nnorm + C, a->n_mels);
-            s->nnorm += C;
-        }
-        usable = s->nnorm;
-    }
-
-    int n1 = stage_rows(a, usable), n2 = stage_rows(a, n1), n3 = stage_rows(a, n2);
-    while (n3 - s->e_done >= s->chunk) {
-        stream_chunk(s, s->chunk, n1, n2);
-    }
-    s->feed_ms += ax_now_ms() - t0;
-}
-
-char* axasr_stream_finish(axasr_stream* s, axasr_stats* st)
-{
-    axasr* a = s->a;
-    double t0 = ax_now_ms();
-    if (s->peek_text && s->peek_npcm == s->npcm) {
-        char* text = s->peek_text;
-        s->peek_text = NULL;
-        if (st) {
-            memset(st, 0, sizeof *st);
-            st->total_ms = ax_now_ms() - t0;
-            st->encoder_ms = s->feed_ms;
-            st->frames = s->e_done;
-        }
-
-        free(s->text);
-        s->text = NULL;
-        stream_release(s);
-        free(s->pcm);
-        free(s->feat);
-        free(s->tap_logits);
-        free(s);
-        return text;
-    }
-
-    int F = s->npcm / a->hop;
-    if (F > s->capfeat) {
-        s->capfeat = F;
-        s->feat = realloc(s->feat, sizeof(float) * (size_t)s->capfeat * a->n_mels);
-    }
-
-    for (; s->nfeat < F; s->nfeat++) {
-        feature_frame(a, s->pcm, s->npcm, s->nfeat, s->feat + (size_t)s->nfeat * a->n_mels);
-    }
-    if (a->norm_chunked && F >= 2) {
-        for (int C = norm_chunk_frames(a); s->nnorm < F;) {
-            int f1 = s->nnorm + C < F ? s->nnorm + C : F;
-            norm_sums_add(&s->ns, s->feat, s->nnorm, f1, a->n_mels);
-            norm_apply(&s->ns, s->feat, s->nnorm, f1, a->n_mels);
-            s->nnorm = f1;
-        }
-    }
-
-    if (F >= 2) {
-        int cs = a->causal_sub, n1 = conv_out(F, cs), n2 = conv_out(n1, cs), n3 = conv_out(n2, cs);
-        while (s->e_done < n3) {
-            int n = n3 - s->e_done < s->chunk ? n3 - s->e_done : s->chunk;
-            stream_chunk(s, n, n1, n2);
-        }
-    }
-
-    s->text[s->len] = 0;
-    char* w = s->text;
-    for (const char* r = s->text; *r;) {
-        if ((unsigned char)r[0] == 0xE2 && (unsigned char)r[1] == 0x96 && (unsigned char)r[2] == 0x81) {
-            if (w != s->text) {
-                *w++ = ' ';
-            }
-
-            r += 3;
-        } else {
-            *w++ = *r++;
-        }
-    }
-    *w = 0;
-    if (st) {
-        memset(st, 0, sizeof *st);
-        st->total_ms = ax_now_ms() - t0;
-        st->encoder_ms = s->feed_ms;
-        st->frames = s->e_done;
-    }
-
-    if (s->tap_logits) {
-        tap(a, "ctc_logits", s->tap_logits, s->e_done, a->vocab);
-    }
-
-    free(s->tap_logits);
-    char* text = s->text;
-    stream_release(s);
-    if (!s->borrowed_pcm) {
-        free(s->pcm);
-    }
-
-    free(s->feat);
-    free(s->peek_text);
-    free(s);
-    return text;
-}
-
-void axasr_stream_free(axasr_stream* s)
-{
-    if (!s) {
-        return;
-    }
-
-    stream_release(s);
-    if (!s->borrowed_pcm) {
-        free(s->pcm);
-    }
-
-    free(s->feat);
-    free(s->text);
-    free(s->tap_logits);
-    free(s->peek_text);
-    free(s);
-}
-
-char* axasr_stream_peek(axasr_stream* s, axasr_stats* st)
-{
-    axasr* a = s->a;
-    int d = a->d, n = s->chunk, big = a->ff > 3 * d ? a->ff : 3 * d, nk = s->keep + s->chunk;
-    axasr_stream* t = malloc(sizeof *t);
-    *t = *s;
-    t->borrowed_pcm = 1;
-    t->peek_text = NULL;
-    t->tap_logits = NULL;
-    t->feat = malloc(sizeof(float) * (size_t)(s->capfeat > 0 ? s->capfeat : 1) * a->n_mels);
-    memcpy(t->feat, s->feat, sizeof(float) * (size_t)s->nfeat * a->n_mels);
-    t->lc = calloc((size_t)a->L, sizeof *t->lc);
-    for (int i = 0; i < a->L; i++) {
-        size_t kv = sizeof(float) * (size_t)(s->keep + s->chunk) * d,
-               g = sizeof(float) * (size_t)(a->K - 1 + s->chunk) * d;
-        t->lc[i].k = malloc(kv);
-        memcpy(t->lc[i].k, s->lc[i].k, kv);
-        t->lc[i].v = malloc(kv);
-        memcpy(t->lc[i].v, s->lc[i].v, kv);
-        t->lc[i].g = malloc(g);
-        memcpy(t->lc[i].g, s->lc[i].g, g);
-        t->lc[i].hist = s->lc[i].hist;
-    }
-    t->b.n = malloc(sizeof(float) * (size_t)n * d);
-    t->b.h = malloc(sizeof(float) * (size_t)n * big);
-    t->b.o = malloc(sizeof(float) * (size_t)n * d);
-    t->b.q = NULL;
-    t->b.att = malloc(sizeof(float) * (size_t)n * d);
-    t->b.s = malloc(sizeof(float) * (size_t)a->H * nk);
-    t->text = malloc(s->cap);
-    memcpy(t->text, s->text, s->len);
-    char* text = axasr_stream_finish(t, st);
-    free(s->peek_text);
-    s->peek_text = strdup(text);
-    s->peek_npcm = s->npcm;
-    return text;
 }
 
 void axasr_bench_gemm(axasr* a, int frames, int reps)
