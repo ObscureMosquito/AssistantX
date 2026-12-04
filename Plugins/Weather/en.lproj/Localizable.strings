@@ -1,0 +1,192 @@
+/* Weather card. */
+"snippet.current" = "Here's the weather for %@.";
+"snippet.forecast" = "Here's the forecast for %@.";
+
+/* Unnamed saved city. */
+"city.unknown" = "Unknown Location";
+/* Missing city name. */
+"city.fallback" = "that location";
+
+/* Rain forecast. */
+"rain.forecast.yes" = "Yes, rain is showing in the forecast for %@.";
+"rain.forecast.yes.saved" = "The saved forecast shows rain for %@.";
+"rain.forecast.no" = "No rain is showing in the forecast for %@.";
+"rain.forecast.no.saved" = "The saved forecast doesn't show rain for %@.";
+/* Rain now. */
+"rain.now.yes" = "Yes, it's raining in %@ right now.";
+"rain.now.later" = "It isn't raining in %@ right now, but rain is showing later in the forecast.";
+"rain.now.no" = "It isn't raining in %@ right now, and no rain is showing in the available forecast.";
+"rain.now.yes.saved" = "The saved conditions for %@ show rain.";
+"rain.now.no.saved" = "The saved conditions for %@ don't show rain.";
+
+/* Temperature forecast. */
+"temperature.forecast.celsius" = "The forecast for %1$@ has a high of %2$d degrees Celsius and a low of %3$d degrees.";
+"temperature.forecast.fahrenheit" = "The forecast for %1$@ has a high of %2$d degrees Fahrenheit and a low of %3$d degrees.";
+"temperature.forecast.celsius.saved" = "The saved forecast for %1$@ has a high of %2$d degrees Celsius and a low of %3$d degrees.";
+"temperature.forecast.fahrenheit.saved" = "The saved forecast for %1$@ has a high of %2$d degrees Fahrenheit and a low of %3$d degrees.";
+/* Temperature now. */
+"temperature.now.celsius" = "Right now, it's %2$ld degrees Celsius in %1$@.";
+"temperature.now.fahrenheit" = "Right now, it's %2$ld degrees Fahrenheit in %1$@.";
+"temperature.now.celsius.saved" = "The saved temperature for %1$@ is %2$ld degrees Celsius.";
+"temperature.now.fahrenheit.saved" = "The saved temperature for %1$@ is %2$ld degrees Fahrenheit.";
+
+/* Sun forecast. */
+"sun.forecast.yes" = "Yes, sunny conditions are showing in the forecast for %@.";
+"sun.forecast.yes.saved" = "The saved forecast shows some sunshine for %@.";
+"sun.forecast.no" = "It doesn't look especially sunny in the forecast for %@.";
+"sun.forecast.no.saved" = "The saved forecast doesn't show much sunshine for %@.";
+/* Sun now. */
+"sun.now.sunny" = "Yes, it's sunny in %@ right now.";
+"sun.now.partly" = "It's partly sunny in %@ right now.";
+"sun.now.no" = "It isn't sunny in %@ right now.";
+"sun.now.sunny.saved" = "The saved conditions for %@ are sunny.";
+"sun.now.partly.saved" = "The saved conditions for %@ are partly sunny.";
+"sun.now.no.saved" = "The saved conditions for %@ aren't sunny.";
+
+/* Cloud forecast. */
+"clouds.forecast.yes" = "Yes, cloudy periods are showing in the forecast for %@.";
+"clouds.forecast.yes.saved" = "The saved forecast shows clouds for %@.";
+"clouds.forecast.no" = "The forecast looks mostly clear for %@.";
+"clouds.forecast.no.saved" = "The saved forecast doesn't show much cloud for %@.";
+/* Clouds now. */
+"clouds.now.cloudy" = "Yes, it's cloudy in %@ right now.";
+"clouds.now.partly" = "It's partly cloudy in %@ right now.";
+"clouds.now.no" = "It isn't cloudy in %@ right now.";
+"clouds.now.cloudy.saved" = "The saved conditions for %@ are cloudy.";
+"clouds.now.partly.saved" = "The saved conditions for %@ are partly cloudy.";
+"clouds.now.no.saved" = "The saved conditions for %@ aren't cloudy.";
+
+/* Day phrases. */
+"day.now" = "right now";
+"day.today" = "today";
+"day.tonight" = "tonight";
+"day.tomorrow" = "tomorrow";
+"day.tomorrow.night" = "tomorrow night";
+"day.on" = "on %@";
+
+/* Condition on a day. */
+"rain.day.yes" = "Yes, rain is in the forecast for %1$@ %2$@.";
+"rain.day.no" = "No rain is in the forecast for %1$@ %2$@.";
+"snow.day.yes" = "Yes, snow is in the forecast for %1$@ %2$@.";
+"snow.day.no" = "No snow is in the forecast for %1$@ %2$@.";
+"sun.day.yes" = "Yes, it looks sunny in %1$@ %2$@.";
+"sun.day.no" = "It doesn't look sunny in %1$@ %2$@.";
+"clouds.day.yes" = "Yes, it looks cloudy in %1$@ %2$@.";
+"clouds.day.no" = "It looks mostly clear in %1$@ %2$@.";
+"fog.yes" = "Yes, it looks foggy in %1$@ %2$@.";
+"fog.no" = "It doesn't look foggy in %1$@ %2$@.";
+"wind.yes" = "Yes, it looks windy in %1$@ %2$@.";
+"wind.no" = "It doesn't look windy in %1$@ %2$@.";
+
+/* Snow. */
+"snow.now.yes" = "Yes, it's snowing in %@ right now.";
+"snow.forecast.yes" = "Snow is in the forecast for %@.";
+"snow.forecast.no" = "No snow is in the forecast for %@.";
+
+/* Humidity. */
+"humidity.value" = "The humidity in %1$@ is %2$ld percent.";
+"humidity.none" = "I don't have the humidity for %@, but here's the weather.";
+
+/* Day temperatures. */
+"temp.high" = "In %1$@ %2$@, the high will be %3$d degrees.";
+"temp.low" = "In %1$@ %2$@, the low will be %3$d degrees.";
+"temp.range" = "In %1$@ %2$@, expect a high of %3$d degrees and a low of %4$d.";
+"forecast.none" = "I only have the forecast for the next few days in %@.";
+
+/* Jacket. */
+"jacket.coat" = "I'd take a coat: it'll be around %3$d degrees in %1$@ %2$@.";
+"jacket.jacket" = "A jacket would be a good idea: it'll be around %3$d degrees in %1$@ %2$@.";
+"jacket.none" = "You probably won't need one: it'll be around %3$d degrees in %1$@ %2$@.";
+"jacket.coat.now" = "I'd take a coat: it's %3$d degrees in %1$@ %2$@.";
+"jacket.jacket.now" = "A jacket would be a good idea: it's %3$d degrees in %1$@ %2$@.";
+"jacket.none.now" = "You probably won't need one: it's %3$d degrees in %1$@ %2$@.";
+"jacket.rain" = "Rain is in the forecast too, so take an umbrella.";
+
+/* Sunrise and sunset. */
+"sun.rise.today" = "The sun rises at %2$@ today in %1$@.";
+"sun.rise.past" = "The sun rose at %2$@ today in %1$@.";
+"sun.rise.day" = "The sun will rise at %2$@ %3$@ in %1$@.";
+"sun.set.today" = "The sun sets at %2$@ today in %1$@.";
+"sun.set.past" = "The sun set at %2$@ today in %1$@.";
+"sun.set.day" = "The sun will set at %2$@ %3$@ in %1$@.";
+/* Sun up or down. */
+"sun.up" = "The sun is up in %1$@. It sets at %2$@.";
+"sun.down.before" = "The sun is still down in %1$@. It rises at %2$@.";
+"sun.down.after" = "The sun is down in %1$@. It set at %2$@.";
+/* Time until sunset. */
+"sun.until.rise" = "Sunrise in %1$@ is in %2$@, at %3$@.";
+"sun.until.set" = "Sunset in %1$@ is in %2$@, at %3$@.";
+"sun.until.rise.tomorrow" = "Sunrise in %1$@ is in %2$@, tomorrow at %3$@.";
+"sun.until.set.tomorrow" = "Sunset in %1$@ is in %2$@, tomorrow at %3$@.";
+/* Daylight. */
+"daylight" = "%1$@ gets %2$@ of daylight %3$@.";
+/* Polar day and night. */
+"sun.polar.up" = "The sun doesn't set in %1$@ %2$@.";
+"sun.polar.down" = "The sun doesn't rise in %1$@ %2$@.";
+"sun.none" = "I don't have sunrise and sunset times for %@.";
+"duration.hours.one" = "%ld hour";
+"duration.hours.other" = "%ld hours";
+"duration.minutes.one" = "%ld minute";
+"duration.minutes.other" = "%ld minutes";
+
+/* Moon. */
+"moon.phase.0" = "It's a new moon tonight.";
+"moon.phase.1" = "Tonight's moon is a waxing crescent.";
+"moon.phase.2" = "Tonight's moon is at its first quarter.";
+"moon.phase.3" = "Tonight's moon is a waxing gibbous.";
+"moon.phase.4" = "It's a full moon tonight.";
+"moon.phase.5" = "Tonight's moon is a waning gibbous.";
+"moon.phase.6" = "Tonight's moon is at its last quarter.";
+"moon.phase.7" = "Tonight's moon is a waning crescent.";
+"moon.full.yes" = "Yes, it's a full moon tonight.";
+"moon.full.no" = "No, the next full moon is %@.";
+"moon.next.full" = "The next full moon is %@.";
+"moon.new.tonight" = "It's a new moon tonight.";
+"moon.next.new" = "The next new moon is %@.";
+
+/* Saved weather. */
+
+/* Follow-up answer. */
+"stale.insight.minute.other" = "%1$@ I couldn't get a newer reading, so this is from about %2$d minutes ago.";
+"stale.insight.hour.one" = "%1$@ I couldn't get a newer reading, so this is from about an hour ago.";
+"stale.insight.hour.other" = "%1$@ I couldn't get a newer reading, so this is from about %2$d hours ago.";
+"stale.insight.day" = "%1$@ I couldn't get a newer reading, so this is from about a day ago.";
+
+/* Weather request. */
+"stale.weather.minute.other" = "Here's the weather I have for %1$@, but I couldn't get a newer reading. This one is from about %2$d minutes ago.";
+"stale.weather.hour.one" = "Here's the weather I have for %1$@, but I couldn't get a newer reading. This one is from about an hour ago.";
+"stale.weather.hour.other" = "Here's the weather I have for %1$@, but I couldn't get a newer reading. This one is from about %2$d hours ago.";
+"stale.weather.day" = "Here's the weather I have for %1$@, but I couldn't get a newer reading. This one is from about a day ago.";
+
+/* Forecast request. */
+"stale.forecast.minute.other" = "Here's the forecast I have for %1$@, but I couldn't get a newer reading. This one is from about %2$d minutes ago.";
+"stale.forecast.hour.one" = "Here's the forecast I have for %1$@, but I couldn't get a newer reading. This one is from about an hour ago.";
+"stale.forecast.hour.other" = "Here's the forecast I have for %1$@, but I couldn't get a newer reading. This one is from about %2$d hours ago.";
+"stale.forecast.day" = "Here's the forecast I have for %1$@, but I couldn't get a newer reading. This one is from about a day ago.";
+
+/* Card failed. */
+"error.card" = "Sorry, I can't get the weather right now.";
+/* Outdated saved city. */
+"error.update" = "Sorry, I couldn't update the weather for %@, and the saved weather is too old to use.";
+/* Current location failed. */
+"error.current" = "Sorry, I couldn't get current weather for your location, and the saved weather is missing or too old to use.";
+
+/* No location. */
+"location.denied" = "I can't get the weather for your current location because I don't have permission to use your location.";
+"location.disabled" = "I can't get the weather for your current location because Location Services is turned off.";
+"location.restricted" = "I can't get the weather for your current location because location access is restricted on this device.";
+"location.nofix" = "I can't get a recent enough location fix, so I can't tell you the weather for your current location.";
+
+/* No saved cities. */
+"cities.none" = "You don't have any locations in the Weather app yet. Add a city there and try again.";
+"cities.noapp" = "I can only check the weather for your current location on this device.";
+
+/* WeatherX install offer. */
+"install.question" = "I couldn't get the weather, the tweak Weather & Stocks isn't installed, and that's probably why. Do you want to install it?";
+"install.confirm" = "Install";
+"install.deny" = "Not now";
+
+/* Choosing a saved city. */
+"pick.several" = "Which one?";
+"pick.notfound" = "I couldn't find %@ in your locations. Did you mean one of these?";
+"pick.any" = "Which location?";

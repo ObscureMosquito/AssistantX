@@ -5,36 +5,19 @@
 
 @interface AXResponseBuilder : NSObject
 
-#pragma mark - Core Commands
++ (id)buildRequestCompletedWithRefId:(NSString*)refId;
 
-/** Build a "request completed" command (SAObject on iOS 7+, dict otherwise). */
-+ (id)buildRequestCompletedWithRefId:(NSString *)refId;
++ (id)buildAddViewsCommandWithViews:(NSArray*)views refId:(NSString*)refId scrollToTop:(BOOL)scroll;
 
-/** Build an SAUIAddViews command with the given views array. */
-+ (id)buildAddViewsCommandWithViews:(NSArray *)views
-                             refId:(NSString *)refId
-                       scrollToTop:(BOOL)scroll;
++ (NSString*)generateAceId;
 
-#pragma mark - SAObject Creation Helpers
++ (id)createSAObject:(NSString*)className;
 
-/** Generate a UUID-based ace ID. */
-+ (NSString *)generateAceId;
-
-/** Create an SAObject instance by class name, setting aceId if supported. */
-+ (id)createSAObject:(NSString *)className;
-
-/** Deep-copy a dictionary/array structure making all containers mutable. */
 + (id)deepMutableCopy:(id)object;
 
-#pragma mark - View Components Builders
++ (id)buildUtteranceWithText:(NSString*)text speakable:(NSString*)speakable identifier:(NSString*)identifier;
 
-/** Build an SAUIAssistantUtteranceView (Siri's spoken response). */
-+ (id)buildUtteranceWithText:(NSString *)text
-                   speakable:(NSString *)speakable
-                  identifier:(NSString *)identifier;
-
-/** Build an SAUIUserUtteranceView (the user's silent chat bubble). */
-+ (id)buildUserUtteranceWithText:(NSString *)text;
++ (id)buildUserUtteranceWithText:(NSString*)text;
 
 @end
 

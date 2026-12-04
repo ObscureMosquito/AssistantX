@@ -1,0 +1,49 @@
+/* Setting a timer. */
+"set.ask" = "For how long?";
+"set.too.short" = "Timers have to be at least %ld seconds.";
+"set.too.long" = "Timers can be at most 23 hours and 59 minutes.";
+"set.done" = "Your timer is set for %@.";
+
+/* Timer command failed. */
+"failed" = "Sorry, something went wrong with the timer. Please try again.";
+
+/* Replacing a running timer. */
+"set.replace.question" = "There's already a timer running. Should I replace it with a new one for %@?";
+"set.replace.confirm" = "Replace";
+"set.replace.deny" = "Keep";
+"set.replace.kept" = "OK, keeping the existing timer.";
+
+/* Pausing the timer. */
+"pause.done" = "Timer paused.";
+"pause.already" = "Your timer is already paused.";
+"pause.already.at" = "Your timer is already paused at %@.";
+"pause.none" = "There's no timer to pause.";
+
+/* Resuming the timer. */
+"resume.done" = "Timer resumed.";
+"resume.done.left" = "Timer resumed, %@ left.";
+"resume.already" = "Your timer is already running.";
+"resume.already.left" = "Your timer is already running, %@ left.";
+"resume.none" = "There's no timer to resume.";
+
+/* Cancelling the timer. */
+"cancel.done.cancel" = "Okay, your timer is canceled.";
+"cancel.done.stop" = "Okay, your timer is stopped.";
+"cancel.done.reset" = "Okay, your timer is reset.";
+"cancel.none.cancel" = "There's no timer to cancel.";
+"cancel.none.stop" = "There's no timer to stop.";
+"cancel.none.reset" = "There's no timer to reset.";
+
+/* Checking the timer. */
+"check.running" = "%@ left.";
+"check.paused" = "Your timer is paused at %@.";
+"check.none" = "There's no timer running.";
+
+/* Duration pieces. */
+"unit.hour.one" = "%ld hour";
+"unit.hour.other" = "%ld hours";
+"unit.minute.one" = "%ld minute";
+"unit.minute.other" = "%ld minutes";
+"unit.second.one" = "%ld second";
+"unit.second.other" = "%ld seconds";
+"duration.joiner" = " ";

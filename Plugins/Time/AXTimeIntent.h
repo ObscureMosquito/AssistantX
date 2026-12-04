@@ -4,8 +4,7 @@
 #import <Foundation/Foundation.h>
 #import "AssistantXPluginSDK.h"
 
-/** Handles time/date queries; builds an utterance + native SAClockSnippet. */
-@interface AXTimeIntent : NSObject <AXIntent>
+@interface AXTimeIntent : NSObject <AXLocalizedIntent>
 @end
 
 #endif

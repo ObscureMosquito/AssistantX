@@ -1,0 +1,2 @@
+# Installed-app catalog and the native SBASAppLaunch service backend.
+SpringBoardServices

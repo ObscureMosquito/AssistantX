@@ -1,0 +1,8 @@
+#!/bin/sh
+chown -R mobile:mobile "/var/mobile/Library/Application Support/AssistantX"
+
+C="/var/mobile/Library/Caches/AssistantX"
+rm -f "$C/composed.dict" "$C/composed.lm" "$C/model.hash" "$C/grammar.json" \
+      "$C/disambig.log" "$C/location.log" "$C/weather.log" "$C/stocks.log" \
+      "$C/tap.log" "$C/inflight" "$C/crashtest_load"
+exit 0

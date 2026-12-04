@@ -1,0 +1,97 @@
+/* Unnamed stock. */
+"name.fallback" = "that stock";
+
+/* P/E ratio. */
+"pe.value" = "%1$@ has a price/earnings ratio of %2$@.";
+"pe.none" = "I don't have a price/earnings ratio for %@.";
+
+/* Market cap. */
+"marketcap.value" = "%1$@ has a market cap of %2$@.";
+"marketcap.none" = "I don't have a market cap for %@.";
+
+/* Large figures. */
+"magnitude.thousand" = "%@K";
+"magnitude.million" = "%@M";
+"magnitude.billion" = "%@B";
+"magnitude.trillion" = "%@T";
+
+/* Dividend yield. */
+"dividend.value" = "%1$@ has a dividend yield of %2$@.";
+"dividend.none" = "%@ doesn't have a dividend yield I can quote.";
+
+/* Volume. */
+"volume.value" = "%1$@ has traded %2$@ shares.";
+"volume.none" = "I don't have a volume figure for %@.";
+
+/* Day high and low. */
+"dayrange.value" = "%1$@ has traded between %2$@ and %3$@ today.";
+"dayrange.none" = "I don't have today's range for %@.";
+
+/* 52-week high and low. */
+"yearrange.value" = "Over the past year %1$@ has ranged from %2$@ to %3$@.";
+"yearrange.none" = "I don't have a 52-week range for %@.";
+
+/* Opening price. */
+"open.value" = "%1$@ opened at %2$@.";
+"open.none" = "I don't have an opening price for %@.";
+
+/* Up or down. */
+"direction.none" = "I don't have a change figure for %@.";
+"direction.unchanged" = "%@ is unchanged.";
+"direction.unchanged.price" = "%1$@ is unchanged at %2$@.";
+"direction.up" = "%1$@ is up %2$@.";
+"direction.up.price" = "%1$@ is up %2$@, at %3$@.";
+"direction.up.noamount" = "%@ is up.";
+"direction.up.noamount.price" = "%1$@ is up, at %2$@.";
+"direction.down" = "%1$@ is down %2$@.";
+"direction.down.price" = "%1$@ is down %2$@, at %3$@.";
+"direction.down.noamount" = "%@ is down.";
+"direction.down.noamount.price" = "%1$@ is down, at %2$@.";
+
+/* Stock price. */
+"quote.none" = "I don't have a price for %@ right now.";
+"quote.nochange" = "%1$@ is at %2$@.";
+"quote.unchanged" = "%1$@ is at %2$@, unchanged.";
+"quote.up" = "%1$@ is at %2$@, up %3$@.";
+"quote.up.noamount" = "%1$@ is at %2$@, up.";
+"quote.down" = "%1$@ is at %2$@, down %3$@.";
+"quote.down.noamount" = "%1$@ is at %2$@, down.";
+
+/* Market summary. */
+"market.item.unchanged" = "%@ is unchanged";
+"market.item.up" = "%1$@ is up %2$@";
+"market.item.up.noamount" = "%@ is up";
+"market.item.down" = "%1$@ is down %2$@";
+"market.item.down.noamount" = "%@ is down";
+"market.sentence" = "%@.";
+"market.none" = "I don't have market data right now.";
+
+/* Stale quote. */
+"stale.unknown" = "%@ I couldn't get a newer quote, so this is from an unknown time.";
+"stale.minutes.one" = "%1$@ I couldn't get a newer quote, so this is from about a minute ago.";
+"stale.minutes.other" = "%1$@ I couldn't get a newer quote, so this is from about %2$d minutes ago.";
+"stale.hours.one" = "%1$@ I couldn't get a newer quote, so this is from about an hour ago.";
+"stale.hours.other" = "%1$@ I couldn't get a newer quote, so this is from about %2$d hours ago.";
+"stale.day" = "%@ I couldn't get a newer quote, so this is from about a day ago.";
+
+/* Stock card. */
+"snippet.default" = "Here you go.";
+
+/* Several matching stocks. */
+"disambiguation.prompt" = "Which one?";
+"disambiguation.item" = "%1$@ (%2$@)";
+
+/* Errors. */
+"error.unavailable" = "Sorry, I can't get stock quotes right now.";
+/* Quotes too old. */
+"error.stale.market" = "Sorry, I couldn't get market data, and the saved quotes are too old to use.";
+"error.stale.stock" = "Sorry, I couldn't get a quote for %@, and the saved one is too old to use.";
+"error.nostocks" = "You don't have any stocks in the Stocks app yet. Add one there and try again.";
+"error.untracked" = "I can only quote the stocks in your Stocks app. Add that symbol there and try again.";
+/* Adding or removing a stock. */
+"change.unsupported" = "I can't add or remove stocks yet. You can do that in the Stocks app.";
+
+/* WeatherX install offer. */
+"install.question" = "I couldn't get stock prices, the tweak Weather & Stocks isn't installed, and that's probably why. Do you want to install it?";
+"install.confirm" = "Install";
+"install.deny" = "Not now";

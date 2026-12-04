@@ -1,15 +1,16 @@
 #import "AXRecognizer.h"
-#import "AXVosk.h"
+#import "AXLog.h"
+#import "AXASRRecognizer.h"
 
-#define AX_LOG(...) NSLog(@"[AX/Recognizer] " __VA_ARGS__)
+#define AX_LOG(...) AXLogWrite(@"[AX/Recognizer] " __VA_ARGS__)
 
 id<AXRecognizer> AXActiveRecognizer(void)
 {
     static id<AXRecognizer> sRecognizer = nil;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        sRecognizer = [[AXVosk sharedInstance] retain];
-        AX_LOG(@"engine: vosk");
+        sRecognizer = [[AXASRRecognizer sharedInstance] retain];
+        AX_LOG(@"engine: axasr");
     });
     return sRecognizer;
 }

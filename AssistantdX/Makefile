@@ -1,5 +1,5 @@
-ARCHS = armv7
-TARGET = iphone:clang:6.0:6.0
+ARCHS = armv7 armv7s arm64
+TARGET = iphone:clang:7.0:5.0
 GO_EASY_ON_ME = 1
 
 include $(THEOS)/makefiles/common.mk
@@ -7,53 +7,58 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = AssistantdX
 
 AssistantdX_FILES = \
-	Core/AXAudioTap.xm \
+	Server/AXMain.m \
+	Core/AXPlatform.m \
+	Core/AXDeviceState.m \
 	Core/AXInject.xm \
-	Core/AXVosk.m \
+	Core/AXLog.m \
+	Core/AXNumbers.c \
+	Core/AXASRRecognizer.m \
 	Core/AXRecognizer.m \
 	Core/AXAceSynth.m \
-	Core/AXConfig.m \
 	Core/AXResponseBuilder.m \
 	Core/AXIntentRegistry.m \
-	Core/AXReplyRouter.m \
+	Core/AXPhrases.m \
+	Core/AXPersonality.m \
+	Core/AXDisambiguation.m \
+	Core/AXLocation.m \
+	Core/AXNetwork.m \
+	Core/AXSettings.m \
+	Core/AXLanguage.m \
+	Core/AXModels.m \
 	Plugin/AXHostAPI.m \
 	Plugin/AXPluginLoader.m \
-	Plugin/AXGrammarComposer.m \
-	Plugin/AXCrashGuard.m
+	Plugin/AXPluginStrings.m \
+	Server/AXServer.m \
+	Server/AXSpeexDecoder.m \
+	Server/AXTransport.xm \
+	$(ASR_FILES) \
+	$(SPEEX_FILES)
 
-# Prebuilt vosk/kaldi/openfst stack + modern static libc++ (see
-# Vosk/README.md; rebuilt from the New/vosk-ios6 workspace). AXVosk.m
-# only needs vosk_api.h (pure C API); the C++ is confined to the
-# archives and the static libc++ keeps it off the 2012 system runtime.
-VOSK = ../Vosk
+ASR_FILES = ASR/axm.c ASR/ops.c ASR/engine.c ASR/vad.c ASR/pieces.c \
+	ASR/kernels/a5k3x3.S ASR/kernels/a5_quant.S ASR/kernels/a5_ops.S \
+	ASR/kernels/a7k3x3.S ASR/kernels/a7_ops.S
+
+$(foreach f,$(filter %.c,$(ASR_FILES)),$(eval $(f)_CFLAGS = -O3 -ffp-contract=off))
+
+SPEEX_FILES = $(addprefix Vendor/speex/libspeex/, \
+	bits.c cb_search.c exc_10_16_table.c exc_10_32_table.c \
+	exc_20_32_table.c exc_5_256_table.c exc_5_64_table.c exc_8_128_table.c \
+	filters.c gain_table.c gain_table_lbr.c hexc_10_32_table.c hexc_table.c \
+	high_lsp_tables.c lpc.c lsp.c lsp_tables_nb.c ltp.c modes.c modes_wb.c \
+	nb_celp.c quant_lsp.c sb_celp.c speex.c speex_callbacks.c stereo.c \
+	vbr.c vq.c window.c)
+
+$(foreach f,$(SPEEX_FILES),$(eval $(f)_CFLAGS = -O2))
 
 AssistantdX_CFLAGS = -ICore \
                      -IPlugin \
-                     -I$(VOSK)/include
-AssistantdX_LDFLAGS = $(VOSK)/lib/libvosk.a \
-                      $(VOSK)/lib/kaldi-online2.a \
-                      $(VOSK)/lib/kaldi-decoder.a \
-                      $(VOSK)/lib/kaldi-ivector.a \
-                      $(VOSK)/lib/kaldi-gmm.a \
-                      $(VOSK)/lib/kaldi-tree.a \
-                      $(VOSK)/lib/kaldi-feat.a \
-                      $(VOSK)/lib/kaldi-lat.a \
-                      $(VOSK)/lib/kaldi-lm.a \
-                      $(VOSK)/lib/kaldi-rnnlm.a \
-                      $(VOSK)/lib/kaldi-hmm.a \
-                      $(VOSK)/lib/kaldi-nnet3.a \
-                      $(VOSK)/lib/kaldi-transform.a \
-                      $(VOSK)/lib/kaldi-cudamatrix.a \
-                      $(VOSK)/lib/kaldi-matrix.a \
-                      $(VOSK)/lib/kaldi-fstext.a \
-                      $(VOSK)/lib/kaldi-util.a \
-                      $(VOSK)/lib/kaldi-base.a \
-                      $(VOSK)/lib/libfst.a \
-                      $(VOSK)/lib/libfstngram.a \
-                      $(VOSK)/lib/libfstlookahead.a \
-                      $(VOSK)/lib/libc++.a \
-                      $(VOSK)/lib/libc++abi.a
-AssistantdX_FRAMEWORKS = Foundation AudioToolbox Accelerate
+                     -IServer \
+                     -IASR \
+                     -IVendor/speex/include \
+                     -DFLOATING_POINT -DVAR_ARRAYS -DEXPORT=
+
+AssistantdX_FRAMEWORKS = Foundation AudioToolbox Accelerate CoreLocation SystemConfiguration
 AssistantdX_PRIVATE_FRAMEWORKS = AssistantServices
 
 include $(THEOS_MAKE_PATH)/tweak.mk

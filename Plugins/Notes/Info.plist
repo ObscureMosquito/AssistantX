@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AXABIVersion</key>
+	<integer>65536</integer>
+	<key>AXBundleIdentifier</key>
+	<string>com.skyglow.assistantx.plugin.notes</string>
+	<key>AXDisplayName</key>
+	<string>Notes</string>
+	<key>AXExecutable</key>
+	<string>Notes.dylib</string>
+	<key>AXMinHostVersion</key>
+	<string>1.0</string>
+	<key>AXPluginVersion</key>
+	<string>1.0</string>
+</dict>
+</plist>

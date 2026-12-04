@@ -8,27 +8,26 @@
 
 + (instancetype)sharedRegistry;
 
-/** Add an intent (retained). Re-sorts by priority on each registration. */
-- (void)registerIntent:(id<AXIntent>)intent;
+- (void)registerIntent:(id)intent;
 
-/** Set by the loader around a plugin's AXPluginMain so intents registered
- *  during it are attributed to that plugin for crash flagging; nil when idle. */
-- (void)setLoadingPluginID:(NSString *)pluginID;
+- (void)setLoadingPluginID:(NSString*)pluginID;
 
-/** First non-nil response in priority order, or nil if none matches. */
-- (id)responseForText:(NSString *)text refId:(NSString *)refId;
+- (void)setLanguages:(NSArray*)languages forPlugin:(NSString*)pluginID;
 
-/** As above, also writing the matched intent to *outIntent (nil if none). */
-- (id)responseForText:(NSString *)text
-                refId:(NSString *)refId
-        matchedIntent:(id<AXIntent> *)outIntent;
+- (NSArray*)parserLanguagesForPlugin:(NSString*)pluginID;
 
-/**
- * Safe readers for the optional protocol methods: a missing selector or a
- * throw reads as NO, so a misbehaving plugin can't take down the inject path.
- */
-+ (BOOL)dismissAfterResponseForIntent:(id<AXIntent>)intent;
-+ (BOOL)listenAfterResponseForIntent:(id<AXIntent>)intent;
+- (void)contextCleared;
+
+- (BOOL)claimsToken:(NSString*)text;
+
+- (id)responseForText:(NSString*)text
+                refId:(NSString*)refId
+        matchedIntent:(id*)outIntent
+          onlyPlugins:(NSSet*)plugins
+             language:(NSString*)language;
+
++ (BOOL)dismissAfterResponseForIntent:(id)intent;
++ (BOOL)listenAfterResponseForIntent:(id)intent;
 
 @end
 

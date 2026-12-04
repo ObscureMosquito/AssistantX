@@ -2,17 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>AXABIVersion</key>
+	<integer>65536</integer>
 	<key>AXBundleIdentifier</key>
 	<string>com.skyglow.assistantx.plugin.timer</string>
 	<key>AXDisplayName</key>
 	<string>Timer</string>
-	<key>AXPluginVersion</key>
-	<string>1.0</string>
-	<key>AXABIVersion</key>
-	<integer>65537</integer>
 	<key>AXExecutable</key>
 	<string>Timer.dylib</string>
 	<key>AXMinHostVersion</key>
+	<string>1.0</string>
+	<key>AXPluginVersion</key>
 	<string>1.0</string>
 </dict>
 </plist>

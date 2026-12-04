@@ -7,12 +7,16 @@
 extern "C" {
 #endif
 
-/** Load every enabled, ABI-compatible plugin in the discovery directory.
- *  Idempotent: only the first call does work. */
 void AXPluginLoaderLoadAll(void);
+
+void AXPluginLoaderLoadAllAsync(dispatch_queue_t queue);
+
+BOOL AXPluginLoaderWaitUntilLoaded(NSTimeInterval seconds);
+
+NSSet* AXPluginLoaderAnswerLocallyIDs(void);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* ASSISTANTX_AX_PLUGIN_LOADER_H */
+#endif

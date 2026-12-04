@@ -1,0 +1,15 @@
+/* Opening an app. */
+"open.opening" = "Opening %@.";
+
+/* Opening failed. */
+"open.unavailable" = "Sorry, I can't open applications right now.";
+"open.failed" = "Sorry, I couldn't open %@ because the launch request failed.";
+"open.failed.unknown" = "Sorry, I couldn't open that app because the launch request failed.";
+"open.uninstalled" = "Sorry, that application is no longer installed.";
+
+/* No matching app. */
+"find.none" = "Sorry, I couldn't find an app called %@.";
+"find.none.unnamed" = "Sorry, I couldn't find an app called that.";
+
+/* Several matching apps. */
+"find.which" = "Which app did you mean?";

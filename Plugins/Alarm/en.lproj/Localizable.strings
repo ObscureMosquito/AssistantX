@@ -1,0 +1,58 @@
+/* Setting an alarm. */
+"set.ask" = "For what time?";
+"set.done.time" = "Your alarm is set for %@.";
+"set.failed" = "Sorry, I couldn't set that alarm.";
+"set.unavailable" = "Sorry, I can't set alarms right now.";
+
+/* Alarms past the next day. */
+"set.later" = "Alarms only work for the next 24 hours. Want a reminder instead?";
+"set.later.yes" = "Remind me";
+"set.later.no" = "No";
+"set.later.kept" = "OK.";
+"set.later.only" = "Alarms only work for the next 24 hours.";
+"set.later.request" = "Remind me";
+
+/* Listing alarms. */
+"list.none" = "You don't have any alarms set.";
+"list.one" = "You have one alarm, at %1$@.";
+"list.other" = "You have %2$lu alarms: %1$@.";
+"list.off" = "%@ (off)";
+"list.failed" = "Sorry, I couldn't check your alarms.";
+"list.unavailable" = "Sorry, I can't check your alarms right now.";
+
+/* Finding an alarm. */
+"find.failed" = "Sorry, I couldn't find that alarm.";
+"find.ambiguous" = "You have more than one alarm. Tell me which time.";
+"find.none.time" = "You don't have an alarm set for %@.";
+"find.none.label" = "You don't have an alarm called %@.";
+
+/* Turning one alarm on or off. */
+"change.on" = "OK, that alarm is on.";
+"change.off" = "OK, that alarm is off.";
+"change.failed" = "Sorry, I couldn't change that alarm.";
+"change.unavailable" = "Sorry, I can't change your alarms right now.";
+
+/* Moving an alarm. */
+"change.time" = "OK, I changed your alarm to %@.";
+
+/* Turning all alarms on or off. */
+"change.all.on.one" = "OK, your alarm is on.";
+"change.all.on.other" = "OK, I turned on all %lu alarms.";
+"change.all.off.one" = "OK, your alarm is off.";
+"change.all.off.other" = "OK, I turned off all %lu alarms.";
+"change.all.failed" = "Sorry, I couldn't change your alarms.";
+
+/* Deleting alarms. */
+"delete.confirm" = "Delete your %@ alarm?";
+"delete.all.confirm.one" = "That would delete your only alarm. Go ahead?";
+"delete.all.confirm.other" = "That would delete all %lu of your alarms. Go ahead?";
+"delete.time.confirm.one" = "Delete your %1$lu alarm at %2$@?";
+"delete.time.confirm.other" = "Delete your %1$lu alarms at %2$@?";
+"delete.button.confirm" = "Delete";
+"delete.button.deny" = "Keep";
+"delete.done.one" = "OK, I deleted that alarm.";
+"delete.done.other" = "OK, I deleted those alarms.";
+"delete.kept.one" = "OK, I left it alone.";
+"delete.kept.other" = "OK, I left them alone.";
+"delete.unavailable" = "Sorry, I couldn't delete that.";
+"delete.noconfirm" = "Sorry, I couldn't ask you to confirm that.";

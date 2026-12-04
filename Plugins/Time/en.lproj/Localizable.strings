@@ -1,0 +1,46 @@
+/* Date. */
+"date.today" = "It's %@.";
+"date.tomorrow" = "Tomorrow is %@.";
+"date.yesterday" = "Yesterday was %@.";
+"date.other" = "It will be %@.";
+
+/* Holidays and dates. */
+"date.holiday" = "%1$@ is on %2$@.";
+"date.holiday.past" = "%1$@ was on %2$@.";
+"date.on" = "It's %@.";
+"date.on.past" = "It was %@.";
+"date.on.holiday" = "It's %1$@ (%2$@).";
+"date.on.holiday.past" = "It was %1$@ (%2$@).";
+"date.none" = "There's no such day.";
+
+/* Days until or since. */
+"until.one" = "It's %1$lu day until %2$@.";
+"until.other" = "It's %1$lu days until %2$@.";
+"since.one" = "It's been %1$lu day since %2$@.";
+"since.other" = "It's been %1$lu days since %2$@.";
+"until.today" = "%@ is today.";
+
+/* Holiday names. */
+"holiday.new-years-day" = "New Year's Day";
+"holiday.mlk-day" = "Martin Luther King Jr. Day";
+"holiday.valentines-day" = "Valentine's Day";
+"holiday.presidents-day" = "Presidents' Day";
+"holiday.st-patricks-day" = "St. Patrick's Day";
+"holiday.good-friday" = "Good Friday";
+"holiday.easter" = "Easter Sunday";
+"holiday.mothers-day" = "Mother's Day";
+"holiday.memorial-day" = "Memorial Day";
+"holiday.fathers-day" = "Father's Day";
+"holiday.independence-day" = "Independence Day";
+"holiday.labor-day" = "Labor Day";
+"holiday.columbus-day" = "Columbus Day";
+"holiday.halloween" = "Halloween";
+"holiday.veterans-day" = "Veterans Day";
+"holiday.thanksgiving" = "Thanksgiving";
+"holiday.christmas-eve" = "Christmas Eve";
+"holiday.christmas" = "Christmas Day";
+"holiday.new-years-eve" = "New Year's Eve";
+
+/* Time. */
+"time.here" = "It's %@.";
+"time.place" = "In %1$@, it's %2$@.";

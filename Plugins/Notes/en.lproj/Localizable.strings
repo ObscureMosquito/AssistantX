@@ -1,0 +1,16 @@
+/* Making a note. */
+"create.ask" = "What would you like the note to say?";
+"create.done" = "Noted.";
+"create.failed" = "Sorry, I couldn't save that note.";
+
+/* Finding notes. */
+"show.all" = "Here are your notes.";
+"show.some" = "Here's what I found.";
+"show.one" = "OK, I found this note.";
+"show.none.all" = "You don't have any notes.";
+"show.none.today" = "You don't have any notes from today.";
+"show.none.yesterday" = "You don't have any notes from yesterday.";
+"show.none.this-week" = "You don't have any notes from this week.";
+"show.none.last-week" = "You don't have any notes from last week.";
+"show.none.query" = "I couldn't find any notes about ‘%@’.";
+"show.failed" = "Sorry, I couldn't check your notes.";

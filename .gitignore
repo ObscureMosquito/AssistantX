@@ -1,14 +1,11 @@
 .theos/
 packages/
 .DS_Store
-.claude/
+__pycache__/
 *.pcm
 Plugins/**/*.asxplugin/
 Plugins/**/*.dylib
 layout/Library/Application Support/AssistantX/Plugins/
+layout/Library/Application Support/AssistantX/Personality/
 example-plugin/.pkg/
 example-plugin/*.deb
-
-# Vosk build workspace (LLVM/OpenFst/Kaldi sources + benchmark harness).
-# The linkable artifacts it produces are committed in Vosk/.
-New/

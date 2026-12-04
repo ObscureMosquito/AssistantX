@@ -1,0 +1,29 @@
+/* Making a reminder. */
+"create.ask" = "What do you want to be reminded about?";
+"create.done" = "OK, I'll remind you.";
+"create.failed" = "Sorry, I couldn't make that reminder.";
+"create.button.remove" = "Remove";
+
+/* Listing reminders. */
+"show.none.all" = "You don't have any reminders.";
+"show.none.today" = "You don't have any reminders for today.";
+"show.none.tomorrow" = "You don't have any reminders for tomorrow.";
+"show.some.all.one" = "You have one reminder.";
+"show.some.all.other" = "You have %ld reminders.";
+"show.some.today.one" = "You have one reminder for today.";
+"show.some.today.other" = "You have %ld reminders for today.";
+"show.some.tomorrow.one" = "You have one reminder for tomorrow.";
+"show.some.tomorrow.other" = "You have %ld reminders for tomorrow.";
+"show.failed" = "Sorry, I couldn't check your reminders.";
+
+/* Removing a reminder. */
+"remove.ask" = "Are you sure you want to remove this reminder?";
+"remove.button.confirm" = "Remove";
+"remove.button.deny" = "Cancel";
+"remove.done" = "OK, I removed it.";
+"remove.kept" = "OK, I'll keep it.";
+"remove.none" = "I couldn't find a reminder about %@.";
+"remove.several.one" = "I found one reminder about %1$@.";
+"remove.several.other" = "I found %2$ld reminders about %1$@. Which one should I remove?";
+"remove.failed" = "Sorry, I couldn't remove that reminder.";
+"remove.gone" = "That reminder isn't there anymore.";

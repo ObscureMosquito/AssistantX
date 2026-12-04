@@ -1,12 +1,8 @@
-#   make            build Coin.asxplugin into the staging tree
-#   make package    build the .deb (installs the plugin to the device)
-#   make clean
-
 PLUGIN  := Coin
 ID      := com.example.assistantx.plugin.coin
 ARCH    := armv7
 
-THEOS   ?= /Users/mauro/theos
+THEOS   ?= $(HOME)/theos
 SDK     := $(THEOS)/sdks/iPhoneOS6.0.sdk
 AX      := ../AssistantdX
 SHIM    := $(AX)/Plugin/AssistantXPluginSDK.m
@@ -22,16 +18,16 @@ BUNDLE      := $(STAGE)$(INSTALL_DIR)/$(PLUGIN).asxplugin
 
 all: bundle
 
-# vocab.corpus lines feed the vosk grammar directly; no pronunciation
-# dictionary needed (that was a PocketSphinx requirement).
-bundle: $(PLUGIN).m Info.plist
+bundle: $(PLUGIN).m Info.plist $(wildcard *.lproj/Localizable.strings)
 	rm -rf "$(BUNDLE)"
 	mkdir -p "$(BUNDLE)"
 	$(CLANG) -arch $(ARCH) -isysroot "$(SDK)" -miphoneos-version-min=6.0 -Wall -O2 \
 	  -I"$(AX)/Plugin" -I"$(AX)/Core" -dynamiclib -framework Foundation \
 	  -install_name $(PLUGIN).dylib -o "$(BUNDLE)/$(PLUGIN).dylib" $(PLUGIN).m "$(SHIM)"
 	cp Info.plist "$(BUNDLE)/Info.plist"
-	cp vocab.corpus "$(BUNDLE)/"
+	python3 ../tools/check-strings.py .
+	for l in *.lproj; do cp -R "$$l" "$(BUNDLE)/" && \
+	  plutil -convert binary1 "$(BUNDLE)/$$l/Localizable.strings"; done
 ifneq ($(LDID),)
 	$(LDID) -S "$(BUNDLE)/$(PLUGIN).dylib"
 endif

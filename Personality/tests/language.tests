@@ -1,0 +1,59 @@
+; The language table (AssistantdX/Core/AXLanguage.m), run by check.sh.
+;   match LANGUAGE : AVAILABLE... => CHOSEN (or -)
+;   plural LANGUAGE COUNT => one | other
+;   list LANGUAGE : ITEM | ITEM ... => TEXT
+
+; ---- which file serves a language
+match en-US : en => en
+match en-GB : en es => en
+match en-AU : en-US => en-US
+match es-MX : es-ES es-MX es => es-MX
+match es-US : es-ES es-MX => es-ES
+match es_mx : ES-MX => ES-MX
+match fr-CA : fr => fr
+match de-CH : en => -
+match it-CH : it-IT => it-IT
+match ja-JP : ja => ja
+match ko-KR : ko => ko
+; Chinese: each region is its own language
+match zh-HK : zh-CN zh-TW => -
+match zh-TW : zh-CN => -
+match zh-CN : zh-CN zh-HK => zh-CN
+match zh-HK : zh-HK => zh-HK
+match zh-CN : zh => -
+
+; ---- counting
+plural en-US 1 => one
+plural en-US 0 => other
+plural en-US 2 => other
+plural es-ES 1 => one
+plural de-DE 1 => one
+plural it-IT 0 => other
+plural fr-FR 0 => one
+plural fr-FR 1 => one
+plural fr-FR 2 => other
+plural ja-JP 1 => other
+plural ko-KR 1 => other
+plural zh-CN 1 => other
+plural zh-HK 1 => other
+
+; ---- lists
+list en-US : 7:00 => 7:00
+list en-US : 7:00 | 8:00 => 7:00 and 8:00
+list en-US : 7:00 | 8:00 | 9:00 => 7:00, 8:00 and 9:00
+list en-GB : a | b | c | d => a, b, c and d
+list es-MX : a | b | c => a, b y c
+list fr-FR : a | b => a et b
+list de-DE : a | b | c => a, b und c
+list it-IT : a | b => a e b
+list ja-JP : a | b | c => a、b、c
+list ko-KR : a | b | c => a, b 및 c
+list zh-CN : a | b | c => a、b和c
+list zh-HK : a | b => a同b
+
+; ---- known languages (models naming another are refused)
+known en => yes
+known es-MX => yes
+known zh-HK => yes
+known zh => no
+known pt-BR => no

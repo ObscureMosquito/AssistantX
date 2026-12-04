@@ -1,0 +1,4 @@
+# System frameworks the Stocks plugin links (build-time; dyld loads them
+# when the plugin loads -- no runtime dlopen).
+# Same path on iOS 5, 6 and 7: /System/Library/PrivateFrameworks/Stocks.framework
+Stocks

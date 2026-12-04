@@ -1,199 +1,227 @@
 #import "AXTimeIntent.h"
 #import "AXTimeSynth.h"
+#import "AXTimeRequest.h"
+#import "AXTimeEnglish.h"
+#import "AXTimeHolidays.h"
 #import "AssistantXPluginSDK.h"
 
 @implementation AXTimeIntent
 
-- (NSInteger)priority { return 10; }
-
-static NSSet *AXKnownContinentPrefixes(void) {
-    static NSSet *s = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        s = [[NSSet alloc] initWithObjects:
-             @"Africa/", @"America/", @"Antarctica/", @"Arctic/",
-             @"Asia/", @"Atlantic/", @"Australia/", @"Europe/",
-             @"Indian/", @"Pacific/", nil];
-    });
-    return s;
+- (NSInteger)priority
+{
+    return 10;
 }
 
-static NSDictionary *AXPlaceToTimeZoneName(void) {
-    static NSDictionary *map = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        NSMutableDictionary *m = [[NSMutableDictionary alloc] init];
-
-        NSSet *prefixes = AXKnownContinentPrefixes();
-        for (NSString *zoneName in [NSTimeZone knownTimeZoneNames]) {
-            BOOL geo = NO;
-            for (NSString *p in prefixes) {
-                if ([zoneName hasPrefix:p]) { geo = YES; break; }
-            }
-            if (!geo) continue;
-
-            NSArray *parts = [zoneName componentsSeparatedByString:@"/"];
-            if (parts.count < 2) continue;
-            NSString *city = [parts lastObject];
-            city = [city stringByReplacingOccurrencesOfString:@"_"
-                                                   withString:@" "];
-            city = [city lowercaseString];
-            if (!m[city]) m[city] = zoneName;
+static NSString* AXCapitalizeWords(NSString* s)
+{
+    NSArray* words = [s componentsSeparatedByString:@" "];
+    NSMutableArray* out = [NSMutableArray arrayWithCapacity:words.count];
+    for (NSString* w in words) {
+        if (w.length == 0) {
+            continue;
         }
 
-        NSDictionary *aliases = @{
-            @"beijing":         @"Asia/Shanghai",
-            @"san francisco":   @"America/Los_Angeles",
-            @"mumbai":          @"Asia/Kolkata",
-            @"rio de janeiro":  @"America/Sao_Paulo",
-        };
-        [m addEntriesFromDictionary:aliases];
-
-        map = [m copy];
-        [m release];
-    });
-    return map;
-}
-
-static void AXExtractTimeZone(NSString *lowerText,
-                              NSString **outPlace,
-                              NSTimeZone **outTZ) {
-    *outPlace = nil;
-    *outTZ    = nil;
-    NSRange inRange = [lowerText rangeOfString:@" in "];
-    if (inRange.location == NSNotFound) return;
-    NSString *tail = [[lowerText substringFromIndex:NSMaxRange(inRange)]
-        stringByTrimmingCharactersInSet:
-            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    NSString *tzName = AXPlaceToTimeZoneName()[tail];
-    if (!tzName) return;
-    NSTimeZone *tz = [NSTimeZone timeZoneWithName:tzName];
-    if (!tz) return;
-    *outPlace = tail;
-    *outTZ    = tz;
-}
-
-static NSString *AXCapitalizeWords(NSString *s) {
-    NSArray *words = [s componentsSeparatedByString:@" "];
-    NSMutableArray *out = [NSMutableArray arrayWithCapacity:words.count];
-    for (NSString *w in words) {
-        if (w.length == 0) continue;
-        NSString *first = [[w substringToIndex:1] uppercaseString];
-        NSString *rest  = w.length > 1 ? [w substringFromIndex:1] : @"";
+        NSString* first = [[w substringToIndex:1] uppercaseString];
+        NSString* rest = w.length > 1 ? [w substringFromIndex:1] : @"";
         [out addObject:[first stringByAppendingString:rest]];
     }
     return [out componentsJoinedByString:@" "];
 }
 
-static NSDictionary *AXWeekdayNameToIndex(void) {
-    static NSDictionary *d = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        // NSCalendar weekday: 1 = Sunday, 7 = Saturday.
-        d = [@{ @"sunday":@1, @"monday":@2, @"tuesday":@3, @"wednesday":@4,
-                @"thursday":@5, @"friday":@6, @"saturday":@7 } retain];
-    });
-    return d;
+static void AXTimeSetTemplate(NSDateFormatter* df, NSString* template)
+{
+    NSString* format = [NSDateFormatter dateFormatFromTemplate:template options:0 locale:df.locale];
+    [df setDateFormat:format ?: template];
 }
 
-static NSInteger AXDayOffsetForText(NSString *lower) {
-    if ([lower rangeOfString:@"yesterday"].location != NSNotFound) return -1;
-    if ([lower rangeOfString:@"tomorrow"].location  != NSNotFound) return 1;
+static NSDate* AXTimeDate(NSInteger year, NSInteger month, NSInteger day)
+{
+    NSDateComponents* c = [[[NSDateComponents alloc] init] autorelease];
+    c.year = year;
+    c.month = month;
+    c.day = day;
+    NSCalendar* cal = AXTimeGregorian();
+    NSDate* date = [cal dateFromComponents:c];
+    NSDateComponents* back = [cal components:NSMonthCalendarUnit | NSDayCalendarUnit fromDate:date];
+    return back.month == month && back.day == day ? date : nil;
+}
 
-    NSDictionary *days = AXWeekdayNameToIndex();
-    NSInteger target = 0;
-    for (NSString *name in days) {
-        if ([lower rangeOfString:name].location != NSNotFound) {
-            target = [days[name] integerValue];
-            break;
-        }
+static BOOL AXTimeMonthDay(AXTimeRequest* req, NSInteger year, NSInteger* month, NSInteger* day)
+{
+    if (req.holiday) {
+        return AXHolidayInYear(req.holiday, year, month, day);
     }
-    if (target == 0) return 0;
 
-    NSCalendar *cal = [NSCalendar currentCalendar];
-    NSDateComponents *today = [cal components:NSWeekdayCalendarUnit
-                                     fromDate:[NSDate date]];
-    NSInteger todayWd = today.weekday;
-    NSInteger diff = target - todayWd;
-    if (diff < 0) diff += 7;
-
-    BOOL hasNext = [lower rangeOfString:@"next"].location != NSNotFound;
-    if (hasNext) diff += 7;
-    return diff;
+    *month = req.month;
+    *day = req.day;
+    return YES;
 }
 
-- (id)buildDateResponseForText:(NSString *)lower refId:(NSString *)refId {
-    NSInteger offset = AXDayOffsetForText(lower);
-    NSCalendar *cal = [NSCalendar currentCalendar];
-    NSDateComponents *deltaComps = [[[NSDateComponents alloc] init] autorelease];
-    deltaComps.day = offset;
-    NSDate *target = [cal dateByAddingComponents:deltaComps
-                                          toDate:[NSDate date]
-                                         options:0];
+static NSDate* AXTimeNamedDate(AXTimeRequest* req)
+{
+    NSCalendar* cal = AXTimeGregorian();
+    NSDate* today = [cal dateFromComponents:[cal components:NSYearCalendarUnit | NSMonthCalendarUnit | NSDayCalendarUnit
+                                                   fromDate:[NSDate date]]];
+    NSInteger year = req.year ?: [cal components:NSYearCalendarUnit fromDate:today].year, month = 0, day = 0;
+    if (!AXTimeMonthDay(req, year, &month, &day)) {
+        return nil;
+    }
 
-    NSDateFormatter *df = [[[NSDateFormatter alloc] init] autorelease];
-    [df setLocale:[[[NSLocale alloc]
-                     initWithLocaleIdentifier:@"en_US"] autorelease]];
+    NSDate* date = AXTimeDate(year, month, day);
+    if (req.year || !date) {
+        return date;
+    }
 
-    NSString *spoken;
-
-    if (offset == 0) {
-        [df setDateFormat:@"EEEE, MMMM d"];
-        spoken = [NSString stringWithFormat:@"It's %@.",
-                  [df stringFromDate:target]];
-    } else if (offset == 1
-            && [lower rangeOfString:@"tomorrow"].location != NSNotFound) {
-        [df setDateFormat:@"MMMM d"];
-        spoken = [NSString stringWithFormat:@"Tomorrow is %@.",
-                  [df stringFromDate:target]];
-    } else if (offset == -1) {
-        [df setDateFormat:@"MMMM d"];
-        spoken = [NSString stringWithFormat:@"Yesterday was %@.",
-                  [df stringFromDate:target]];
+    NSComparisonResult order = [date compare:today];
+    if (!req.past && order == NSOrderedAscending) {
+        year++;
+    } else if (req.past && order == NSOrderedDescending) {
+        year--;
     } else {
-        [df setDateFormat:@"EEEE, MMMM d"];
-        spoken = [NSString stringWithFormat:@"It will be %@.",
-                  [df stringFromDate:target]];
+        return date;
+    }
+
+    if (!AXTimeMonthDay(req, year, &month, &day)) {
+        return nil;
+    }
+
+    return AXTimeDate(year, month, day);
+}
+
+static NSString* AXTimeFormat(NSDate* date, NSString* template)
+{
+    NSDateFormatter* df = [[[NSDateFormatter alloc] init] autorelease];
+    [df setLocale:AXPluginLocale()];
+    [df setCalendar:AXTimeGregorian()];
+    AXTimeSetTemplate(df, template);
+    return [df stringFromDate:date];
+}
+
+static NSString* AXTimeHolidayName(NSString* identifier)
+{
+    return identifier ? AXLocalizedString([@"holiday." stringByAppendingString:identifier]) : nil;
+}
+
+static NSInteger AXTimeDaysFromToday(NSDate* date)
+{
+    NSCalendar* cal = AXTimeGregorian();
+    NSDate* today = [cal dateFromComponents:[cal components:NSYearCalendarUnit | NSMonthCalendarUnit | NSDayCalendarUnit
+                                                   fromDate:[NSDate date]]];
+    return [cal components:NSDayCalendarUnit fromDate:today toDate:date options:0].day;
+}
+
+static id AXTimeNamedDayResponse(AXTimeRequest* req, NSString* refId)
+{
+    NSDate* date = AXTimeNamedDate(req);
+    if (!date) {
+        return AXSynthAddViewsWithUtterance(AXLocalizedString(@"date.none"), refId);
+    }
+
+    NSDateComponents* c = [AXTimeGregorian() components:NSYearCalendarUnit | NSMonthCalendarUnit | NSDayCalendarUnit
+                                               fromDate:date];
+    NSString* holiday = AXTimeHolidayName(req.holiday ?: AXHolidayOnDay(c.year, c.month, c.day));
+    NSInteger days = AXTimeDaysFromToday(date);
+    NSString* spoken;
+    if (req.kind == AXTimeQueryUntil) {
+        NSInteger thisYear = [AXTimeGregorian() components:NSYearCalendarUnit fromDate:[NSDate date]].year;
+        NSString* name = req.holiday ? holiday : AXTimeFormat(date, c.year == thisYear ? @"MMMMd" : @"MMMMdy");
+        if (days == 0) {
+            spoken = [NSString stringWithFormat:AXLocalizedString(@"until.today"), name];
+        } else {
+            spoken = [NSString stringWithFormat:AXLocalizedPluralString(days > 0 ? @"until" : @"since", labs(days)),
+                                                (unsigned long)labs(days), name];
+        }
+    } else {
+        NSString* when = AXTimeFormat(date, @"EEEEMMMMdy");
+        BOOL past = days < 0;
+        if (req.holiday) {
+            spoken = [NSString
+                stringWithFormat:AXLocalizedString(past ? @"date.holiday.past" : @"date.holiday"), holiday, when];
+        } else if (holiday) {
+            spoken = [NSString
+                stringWithFormat:AXLocalizedString(past ? @"date.on.holiday.past" : @"date.on.holiday"), when, holiday];
+        } else {
+            spoken = [NSString stringWithFormat:AXLocalizedString(past ? @"date.on.past" : @"date.on"), when];
+        }
     }
 
     return AXSynthAddViewsWithUtterance(spoken, refId);
 }
 
-- (id)responseForText:(NSString *)text refId:(NSString *)refId {
-    NSString *lower = [text lowercaseString];
-    BOOL isDateQuery =
-        [lower rangeOfString:@"date"].location     != NSNotFound ||
-        [lower rangeOfString:@"what day"].location != NSNotFound;
+- (id)buildDateResponseForRequest:(AXTimeRequest*)req refId:(NSString*)refId
+{
+    NSInteger offset = req.dayOffset;
+    NSCalendar* cal = [NSCalendar currentCalendar];
+    NSDateComponents* deltaComps = [[[NSDateComponents alloc] init] autorelease];
+    deltaComps.day = offset;
+    NSDate* target = [cal dateByAddingComponents:deltaComps toDate:[NSDate date] options:0];
 
-    if (isDateQuery) {
-        return [self buildDateResponseForText:lower refId:refId];
+    NSDateFormatter* df = [[[NSDateFormatter alloc] init] autorelease];
+    [df setLocale:AXPluginLocale()];
+
+    NSString* key;
+    if (offset == 0) {
+        AXTimeSetTemplate(df, @"EEEEMMMMdy");
+        key = @"date.today";
+    } else if (offset == 1 && req.dayIsRelative) {
+        AXTimeSetTemplate(df, @"EEEEMMMMd");
+        key = @"date.tomorrow";
+    } else if (offset == -1) {
+        AXTimeSetTemplate(df, @"EEEEMMMMd");
+        key = @"date.yesterday";
+    } else {
+        AXTimeSetTemplate(df, @"EEEEMMMMd");
+        key = @"date.other";
     }
 
-    BOOL mentionsTime = ([lower rangeOfString:@"time"].location != NSNotFound ||
-                         [lower rangeOfString:@"hour"].location != NSNotFound);
-    BOOL hasQueryVerb = ([lower rangeOfString:@"what"].location != NSNotFound ||
-                         [lower rangeOfString:@"tell"].location != NSNotFound);
-    if (!(mentionsTime && hasQueryVerb)) return nil;
+    NSString* spoken = [NSString stringWithFormat:AXLocalizedString(key), [df stringFromDate:target]];
 
-    NSString   *place = nil;
-    NSTimeZone *tz    = nil;
-    AXExtractTimeZone(lower, &place, &tz);
+    return AXSynthAddViewsWithUtterance(spoken, refId);
+}
 
-    NSDateFormatter *df = [[[NSDateFormatter alloc] init] autorelease];
-    [df setLocale:[[[NSLocale alloc]
-                     initWithLocaleIdentifier:@"en_US"] autorelease]];
+- (NSDictionary*)parsers
+{
+    return @{@"en" : [[[AXTimeEnglish alloc] init] autorelease]};
+}
+
+- (id)responseForRequest:(id)request refId:(NSString*)refId
+{
+    if (![request isKindOfClass:[AXTimeRequest class]]) {
+        return nil;
+    }
+
+    AXTimeRequest* req = request;
+
+    if ((req.kind == AXTimeQueryDate && (req.holiday || req.month)) || req.kind == AXTimeQueryUntil) {
+        return AXTimeNamedDayResponse(req, refId);
+    }
+
+    if (req.kind == AXTimeQueryDate) {
+        return [self buildDateResponseForRequest:req refId:refId];
+    }
+
+    if (req.kind != AXTimeQueryTime) {
+        return nil;
+    }
+
+    NSTimeZone* tz = req.timeZone;
+    NSDateFormatter* df = [[[NSDateFormatter alloc] init] autorelease];
+    [df setLocale:AXPluginLocale()];
     [df setDateStyle:NSDateFormatterNoStyle];
     [df setTimeStyle:NSDateFormatterShortStyle];
-    if (tz) [df setTimeZone:tz];
-    NSString *timeStr = [df stringFromDate:[NSDate date]];
-
-    NSString *spoken;
     if (tz) {
-        spoken = [NSString stringWithFormat:@"In %@, it's %@.",
-                  AXCapitalizeWords(place), timeStr];
-    } else {
-        spoken = [NSString stringWithFormat:@"It's %@.", timeStr];
+        [df setTimeZone:tz];
     }
+
+    NSString* timeStr = [df stringFromDate:[NSDate date]];
+
+    NSString* spoken;
+    if (tz) {
+        spoken = [NSString stringWithFormat:AXLocalizedString(@"time.place"), AXCapitalizeWords(req.place), timeStr];
+    } else {
+        spoken = [NSString stringWithFormat:AXLocalizedString(@"time.here"), timeStr];
+    }
+
     return AXSynthClockResponseForTimeZone(tz, spoken, refId);
 }
 

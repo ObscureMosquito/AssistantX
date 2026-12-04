@@ -7,16 +7,7 @@
 extern "C" {
 #endif
 
-/**
- * SAUIAddViews with a spoken utterance + a SAClockSnippet for `tz`
- * (nil = device local). Tagged with `refId`; nil if SA* unreachable.
- */
-id AXSynthClockResponseForTimeZone(NSTimeZone *tz,
-                                   NSString *spokenText,
-                                   NSString *refId);
-
-/** Convenience wrapper -- passes nil tz to the function above. */
-id AXSynthClockResponseForCurrentLocale(NSString *spokenText, NSString *refId);
+id AXSynthClockResponseForTimeZone(NSTimeZone* tz, NSString* spokenText, NSString* refId);
 
 #ifdef __cplusplus
 }
