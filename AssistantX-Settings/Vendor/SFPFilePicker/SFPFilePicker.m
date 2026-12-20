@@ -1,4 +1,3 @@
-#import "SFPCompatibility.h"
 #import "SFPFilePicker.h"
 #import "SFPEmbeddedAssets.h"
 #import "SFPUploadViewController.h"
@@ -18,7 +17,6 @@ typedef enum {
 typedef enum {
     SFPFileIconEmpty = 0,
     SFPFileIconFolder,
-
     SFPFileIcon3GPP,
     SFPFileIconAAC,
     SFPFileIconAIFF,
@@ -70,28 +68,28 @@ typedef enum {
 } SFPFileIconType;
 
 @interface SFPFileItem : NSObject {
-    NSString           *_name;
-    NSString           *_fullPath;
-    NSString           *_symlinkTarget;
-    SFPItemType         _type;
-    BOOL                _selectable;
-    unsigned long long  _fileSize;
+    NSString *_name;
+    NSString *_fullPath;
+    NSString *_symlinkTarget;
+    SFPItemType _type;
+    BOOL _selectable;
+    unsigned long long _fileSize;
 }
-@property (nonatomic, retain) NSString           *name;
-@property (nonatomic, retain) NSString           *fullPath;
-@property (nonatomic, retain) NSString           *symlinkTarget;
-@property (nonatomic, assign) SFPItemType         type;
-@property (nonatomic, assign) BOOL                selectable;
-@property (nonatomic, assign) unsigned long long  fileSize;
+@property (nonatomic, retain) NSString *name;
+@property (nonatomic, retain) NSString *fullPath;
+@property (nonatomic, retain) NSString *symlinkTarget;
+@property (nonatomic, assign) SFPItemType type;
+@property (nonatomic, assign) BOOL selectable;
+@property (nonatomic, assign) unsigned long long fileSize;
 @end
 
 @implementation SFPFileItem
-@synthesize name           = _name;
-@synthesize fullPath       = _fullPath;
-@synthesize symlinkTarget  = _symlinkTarget;
-@synthesize type           = _type;
-@synthesize selectable     = _selectable;
-@synthesize fileSize       = _fileSize;
+@synthesize name = _name;
+@synthesize fullPath = _fullPath;
+@synthesize symlinkTarget = _symlinkTarget;
+@synthesize type = _type;
+@synthesize selectable = _selectable;
+@synthesize fileSize = _fileSize;
 
 - (void)dealloc {
     [_name release];
@@ -108,8 +106,8 @@ typedef enum {
 
 - (void)dealloc {
     [allowedExtensions release];
-    [allowedFilenames  release];
-    [allowedPaths      release];
+    [allowedFilenames release];
+    [allowedPaths release];
     [super dealloc];
 }
 @end
@@ -130,7 +128,7 @@ static UIImage *SFP_LoadBundledIconNamed(NSString *filename) {
     if (!image) {
         NSBundle *bundle = [NSBundle bundleForClass:[SFPFilePickerViewController class]];
         NSString *name = [filename stringByDeletingPathExtension];
-        NSString *ext  = [filename pathExtension];
+        NSString *ext = [filename pathExtension];
         NSString *path = [bundle pathForResource:[@"assets/" stringByAppendingString:name]
                                           ofType:ext];
 
@@ -172,6 +170,12 @@ static void SFP_SetSearchBarShowsCancelButton(UISearchBar *searchBar, BOOL shows
     }
 }
 
+static NSUInteger SFP_SupportedOrientationMask(void) {
+    if (!SFP_DeviceIsPad()) return 1 << UIInterfaceOrientationPortrait;
+    return (1 << UIInterfaceOrientationPortrait) | (1 << UIInterfaceOrientationPortraitUpsideDown) |
+           (1 << UIInterfaceOrientationLandscapeLeft) | (1 << UIInterfaceOrientationLandscapeRight);
+}
+
 static BOOL SFP_SupportsNavigationToolbar(UINavigationController *navigationController) {
     return (navigationController &&
             [navigationController respondsToSelector:@selector(isToolbarHidden)] &&
@@ -180,6 +184,35 @@ static BOOL SFP_SupportsNavigationToolbar(UINavigationController *navigationCont
 
 static BOOL SFP_SupportsToolbarItems(UIViewController *viewController) {
     return [viewController respondsToSelector:@selector(setToolbarItems:)];
+}
+
+static void SFP_PresentModally(UIViewController *presenter, UIViewController *vc) {
+    if ([presenter respondsToSelector:@selector(presentViewController:animated:completion:)]) {
+        [presenter presentViewController:vc animated:YES completion:nil];
+    } else {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        [presenter presentModalViewController:vc animated:YES];
+#pragma clang diagnostic pop
+    }
+}
+
+static void SFP_DismissModally(UIViewController *presenter) {
+    if ([presenter respondsToSelector:@selector(dismissViewControllerAnimated:completion:)]) {
+        [presenter dismissViewControllerAnimated:YES completion:nil];
+    } else {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        [presenter dismissModalViewControllerAnimated:YES];
+#pragma clang diagnostic pop
+    }
+}
+
+static BOOL SFP_IsViewLoaded(UIViewController *viewController) {
+    if ([viewController respondsToSelector:@selector(isViewLoaded)]) {
+        return [viewController isViewLoaded];
+    }
+    return YES;
 }
 
 static SFPFileIconType SFP_IconTypeForFilename(NSString *name, SFPItemType itemType) {
@@ -196,55 +229,55 @@ static SFPFileIconType SFP_IconTypeForFilename(NSString *name, SFPItemType itemT
     }
 
     if ([ext isEqualToString:@"3gpp"] || [ext isEqualToString:@"3gp"]) return SFPFileIcon3GPP;
-    if ([ext isEqualToString:@"aac"])  return SFPFileIconAAC;
+    if ([ext isEqualToString:@"aac"]) return SFPFileIconAAC;
     if ([ext isEqualToString:@"aiff"] || [ext isEqualToString:@"aif"]) return SFPFileIconAIFF;
-    if ([ext isEqualToString:@"bmp"])  return SFPFileIconBMP;
-    if ([ext isEqualToString:@"bz2"])  return SFPFileIconBZ2;
-    if ([ext isEqualToString:@"c"])    return SFPFileIconC;
+    if ([ext isEqualToString:@"bmp"]) return SFPFileIconBMP;
+    if ([ext isEqualToString:@"bz2"]) return SFPFileIconBZ2;
+    if ([ext isEqualToString:@"c"]) return SFPFileIconC;
     if ([ext isEqualToString:@"cfg"] || [ext isEqualToString:@"conf"] ||
         [ext isEqualToString:@"config"] || [ext isEqualToString:@"plist"] ||
-        [ext isEqualToString:@"ini"])  return SFPFileIconConfig;
+        [ext isEqualToString:@"ini"]) return SFPFileIconConfig;
     if ([ext isEqualToString:@"cpp"] || [ext isEqualToString:@"cc"] ||
-        [ext isEqualToString:@"cxx"])  return SFPFileIconCPP;
-    if ([ext isEqualToString:@"css"])  return SFPFileIconCSS;
+        [ext isEqualToString:@"cxx"]) return SFPFileIconCPP;
+    if ([ext isEqualToString:@"css"]) return SFPFileIconCSS;
     if ([ext isEqualToString:@"dmg"] || [ext isEqualToString:@"img"] ||
-        [ext isEqualToString:@"iso"])  return SFPFileIconDiskImage;
+        [ext isEqualToString:@"iso"]) return SFPFileIconDiskImage;
     if ([ext isEqualToString:@"doc"] || [ext isEqualToString:@"docx"]) return SFPFileIconDOC;
-    if ([ext isEqualToString:@"swf"] || [ext isEqualToString:@"flv"])  return SFPFileIconFlash;
-    if ([ext isEqualToString:@"gif"])  return SFPFileIconGIF;
-    if ([ext isEqualToString:@"gz"])   return SFPFileIconGZ;
-    if ([ext isEqualToString:@"h"])    return SFPFileIconH;
+    if ([ext isEqualToString:@"swf"] || [ext isEqualToString:@"flv"]) return SFPFileIconFlash;
+    if ([ext isEqualToString:@"gif"]) return SFPFileIconGIF;
+    if ([ext isEqualToString:@"gz"]) return SFPFileIconGZ;
+    if ([ext isEqualToString:@"h"]) return SFPFileIconH;
     if ([ext isEqualToString:@"htm"] || [ext isEqualToString:@"html"]) return SFPFileIconHTML;
     if ([ext isEqualToString:@"ico"] || [ext isEqualToString:@"icns"]) return SFPFileIconICO;
     if ([ext isEqualToString:@"java"]) return SFPFileIconJava;
     if ([ext isEqualToString:@"jpg"] || [ext isEqualToString:@"jpeg"]) return SFPFileIconJPEG;
-    if ([ext isEqualToString:@"js"])   return SFPFileIconJS;
+    if ([ext isEqualToString:@"js"]) return SFPFileIconJS;
     if ([ext isEqualToString:@"key"] || [ext isEqualToString:@"keynote"]) return SFPFileIconKeynote;
-    if ([ext isEqualToString:@"log"])  return SFPFileIconLog;
-    if ([ext isEqualToString:@"m"])    return SFPFileIconM;
-    if ([ext isEqualToString:@"m3u"])  return SFPFileIconM3U;
-    if ([ext isEqualToString:@"m4r"])  return SFPFileIconM4R;
-    if ([ext isEqualToString:@"mp2"])  return SFPFileIconMP2;
-    if ([ext isEqualToString:@"mp3"])  return SFPFileIconMP3;
+    if ([ext isEqualToString:@"log"]) return SFPFileIconLog;
+    if ([ext isEqualToString:@"m"]) return SFPFileIconM;
+    if ([ext isEqualToString:@"m3u"]) return SFPFileIconM3U;
+    if ([ext isEqualToString:@"m4r"]) return SFPFileIconM4R;
+    if ([ext isEqualToString:@"mp2"]) return SFPFileIconMP2;
+    if ([ext isEqualToString:@"mp3"]) return SFPFileIconMP3;
     if ([ext isEqualToString:@"mpeg"] || [ext isEqualToString:@"mpg"]) return SFPFileIconMPEG;
     if ([ext isEqualToString:@"numbers"]) return SFPFileIconNumbers;
-    if ([ext isEqualToString:@"pages"])   return SFPFileIconPages;
-    if ([ext isEqualToString:@"pdf"])  return SFPFileIconPDF;
-    if ([ext isEqualToString:@"png"])  return SFPFileIconPNG;
+    if ([ext isEqualToString:@"pages"]) return SFPFileIconPages;
+    if ([ext isEqualToString:@"pdf"]) return SFPFileIconPDF;
+    if ([ext isEqualToString:@"png"]) return SFPFileIconPNG;
     if ([ext isEqualToString:@"ppt"] || [ext isEqualToString:@"pptx"]) return SFPFileIconPPT;
-    if ([ext isEqualToString:@"rtf"])  return SFPFileIconRTF;
+    if ([ext isEqualToString:@"rtf"]) return SFPFileIconRTF;
     if ([ext isEqualToString:@"sqlite"] || [ext isEqualToString:@"sqlite3"] ||
-        [ext isEqualToString:@"db"])   return SFPFileIconSQLite3;
-    if ([ext isEqualToString:@"tar"])  return SFPFileIconTar;
+        [ext isEqualToString:@"db"]) return SFPFileIconSQLite3;
+    if ([ext isEqualToString:@"tar"]) return SFPFileIconTar;
     if ([ext isEqualToString:@"tbz"] || [ext isEqualToString:@"tbz2"]) return SFPFileIconTBZ2;
-    if ([ext isEqualToString:@"tgz"])  return SFPFileIconTGZ;
+    if ([ext isEqualToString:@"tgz"]) return SFPFileIconTGZ;
     if ([ext isEqualToString:@"tif"] || [ext isEqualToString:@"tiff"]) return SFPFileIconTIFF;
-    if ([ext isEqualToString:@"wav"])  return SFPFileIconWAV;
-    if ([ext isEqualToString:@"xib"] || [ext isEqualToString:@"nib"])  return SFPFileIconXIB;
-    if ([ext isEqualToString:@"zip"])  return SFPFileIconZIP;
+    if ([ext isEqualToString:@"wav"]) return SFPFileIconWAV;
+    if ([ext isEqualToString:@"xib"] || [ext isEqualToString:@"nib"]) return SFPFileIconXIB;
+    if ([ext isEqualToString:@"zip"]) return SFPFileIconZIP;
 
     if ([ext isEqualToString:@"txt"] || [ext isEqualToString:@"text"] ||
-        [ext isEqualToString:@"md"]  || [ext isEqualToString:@"json"] ||
+        [ext isEqualToString:@"md"] || [ext isEqualToString:@"json"] ||
         [ext isEqualToString:@"xml"] || [ext isEqualToString:@"strings"] ||
         [ext isEqualToString:@"yaml"] || [ext isEqualToString:@"yml"] ||
         [ext isEqualToString:@"sh"]) {
@@ -266,18 +299,14 @@ static SFPFileIconType SFP_IconTypeForFilename(NSString *name, SFPItemType itemT
         return SFPFileIconSound;
     }
 
-    if ([ext isEqualToString:@"jpg"] || [ext isEqualToString:@"jpeg"] ||
-        [ext isEqualToString:@"png"] || [ext isEqualToString:@"gif"] ||
-        [ext isEqualToString:@"bmp"] || [ext isEqualToString:@"tif"] ||
-        [ext isEqualToString:@"tiff"] || [ext isEqualToString:@"ico"]) {
-        return SFPFileIconImage;
+    if ([ext isEqualToString:@"rar"] || [ext isEqualToString:@"7z"] ||
+        [ext isEqualToString:@"xz"] || [ext isEqualToString:@"lzma"]) {
+        return SFPFileIconCompressed;
     }
 
-    if ([ext isEqualToString:@"rar"] || [ext isEqualToString:@"7z"] ||
-        [ext isEqualToString:@"zip"] || [ext isEqualToString:@"gz"] ||
-        [ext isEqualToString:@"bz2"] || [ext isEqualToString:@"tar"] ||
-        [ext isEqualToString:@"tgz"] || [ext isEqualToString:@"tbz2"]) {
-        return SFPFileIconCompressed;
+    if ([ext isEqualToString:@"webp"] || [ext isEqualToString:@"heic"] ||
+        [ext isEqualToString:@"tga"]) {
+        return SFPFileIconImage;
     }
 
     return SFPFileIconEmpty;
@@ -285,57 +314,55 @@ static SFPFileIconType SFP_IconTypeForFilename(NSString *name, SFPItemType itemT
 
 static NSString *SFP_IconFilenameForType(SFPFileIconType type) {
     switch (type) {
-        case SFPFileIconFolder:      return @"folder.png";
-
-        case SFPFileIcon3GPP:        return @"3gpp.png";
-        case SFPFileIconAAC:         return @"aac.png";
-        case SFPFileIconAIFF:        return @"aiff.png";
-        case SFPFileIconBMP:         return @"bmp.png";
-        case SFPFileIconBZ2:         return @"bz2.png";
-        case SFPFileIconC:           return @"c.png";
-        case SFPFileIconCompressed:  return @"compressed.png";
-        case SFPFileIconConfig:      return @"config.png";
-        case SFPFileIconCPP:         return @"cpp.png";
-        case SFPFileIconCSS:         return @"css.png";
-        case SFPFileIconDiskImage:   return @"diskimage.png";
-        case SFPFileIconDOC:         return @"doc.png";
-        case SFPFileIconFlash:       return @"flash.png";
-        case SFPFileIconGIF:         return @"gif.png";
-        case SFPFileIconGZ:          return @"gz.png";
-        case SFPFileIconH:           return @"h.png";
-        case SFPFileIconHTML:        return @"html.png";
-        case SFPFileIconICO:         return @"ico.png";
-        case SFPFileIconImage:       return @"image.png";
-        case SFPFileIconJava:        return @"java.png";
-        case SFPFileIconJPEG:        return @"jpeg.png";
-        case SFPFileIconJS:          return @"js.png";
-        case SFPFileIconKeynote:     return @"keynote.png";
-        case SFPFileIconLog:         return @"log.png";
-        case SFPFileIconM:           return @"m.png";
-        case SFPFileIconM3U:         return @"m3u.png";
-        case SFPFileIconM4R:         return @"m4r.png";
-        case SFPFileIconMP2:         return @"mp2.png";
-        case SFPFileIconMP3:         return @"mp3.png";
-        case SFPFileIconMPEG:        return @"mpeg.png";
-        case SFPFileIconNumbers:     return @"numbers.png";
-        case SFPFileIconPages:       return @"pages.png";
-        case SFPFileIconPDF:         return @"pdf.png";
-        case SFPFileIconPNG:         return @"png.png";
-        case SFPFileIconPPT:         return @"ppt.png";
-        case SFPFileIconRTF:         return @"rtf.png";
-        case SFPFileIconSound:       return @"sound.png";
+        case SFPFileIconFolder: return @"folder.png";
+        case SFPFileIcon3GPP: return @"3gpp.png";
+        case SFPFileIconAAC: return @"aac.png";
+        case SFPFileIconAIFF: return @"aiff.png";
+        case SFPFileIconBMP: return @"bmp.png";
+        case SFPFileIconBZ2: return @"bz2.png";
+        case SFPFileIconC: return @"c.png";
+        case SFPFileIconCompressed: return @"compressed.png";
+        case SFPFileIconConfig: return @"config.png";
+        case SFPFileIconCPP: return @"cpp.png";
+        case SFPFileIconCSS: return @"css.png";
+        case SFPFileIconDiskImage: return @"diskimage.png";
+        case SFPFileIconDOC: return @"doc.png";
+        case SFPFileIconFlash: return @"flash.png";
+        case SFPFileIconGIF: return @"gif.png";
+        case SFPFileIconGZ: return @"gz.png";
+        case SFPFileIconH: return @"h.png";
+        case SFPFileIconHTML: return @"html.png";
+        case SFPFileIconICO: return @"ico.png";
+        case SFPFileIconImage: return @"image.png";
+        case SFPFileIconJava: return @"java.png";
+        case SFPFileIconJPEG: return @"jpeg.png";
+        case SFPFileIconJS: return @"js.png";
+        case SFPFileIconKeynote: return @"keynote.png";
+        case SFPFileIconLog: return @"log.png";
+        case SFPFileIconM: return @"m.png";
+        case SFPFileIconM3U: return @"m3u.png";
+        case SFPFileIconM4R: return @"m4r.png";
+        case SFPFileIconMP2: return @"mp2.png";
+        case SFPFileIconMP3: return @"mp3.png";
+        case SFPFileIconMPEG: return @"mpeg.png";
+        case SFPFileIconNumbers: return @"numbers.png";
+        case SFPFileIconPages: return @"pages.png";
+        case SFPFileIconPDF: return @"pdf.png";
+        case SFPFileIconPNG: return @"png.png";
+        case SFPFileIconPPT: return @"ppt.png";
+        case SFPFileIconRTF: return @"rtf.png";
+        case SFPFileIconSound: return @"sound.png";
         case SFPFileIconSpreadsheet: return @"spreadsheet.png";
-        case SFPFileIconSQLite3:     return @"sqlite3.png";
-        case SFPFileIconTar:         return @"tar.png";
-        case SFPFileIconTBZ2:        return @"tbz2.png";
-        case SFPFileIconText:        return @"text.png";
-        case SFPFileIconTGZ:         return @"tgz.png";
-        case SFPFileIconTIFF:        return @"tiff.png";
-        case SFPFileIconVideo:       return @"video.png";
-        case SFPFileIconWAV:         return @"wav.png";
-        case SFPFileIconXIB:         return @"xib.png";
-        case SFPFileIconZIP:         return @"zip.png";
-
+        case SFPFileIconSQLite3: return @"sqlite3.png";
+        case SFPFileIconTar: return @"tar.png";
+        case SFPFileIconTBZ2: return @"tbz2.png";
+        case SFPFileIconText: return @"text.png";
+        case SFPFileIconTGZ: return @"tgz.png";
+        case SFPFileIconTIFF: return @"tiff.png";
+        case SFPFileIconVideo: return @"video.png";
+        case SFPFileIconWAV: return @"wav.png";
+        case SFPFileIconXIB: return @"xib.png";
+        case SFPFileIconZIP: return @"zip.png";
         case SFPFileIconEmpty:
         default:
             return @"empty.png";
@@ -347,9 +374,9 @@ static BOOL SFP_IsSelectable(NSString *fullPath,
                              SFPFilePickerFilter *filter) {
     if (!filter) return YES;
 
-    BOOL hasExt   = (SFP_ArrayCount(filter.allowedExtensions) > 0);
-    BOOL hasNames = (SFP_ArrayCount(filter.allowedFilenames)  > 0);
-    BOOL hasPaths = (SFP_ArrayCount(filter.allowedPaths)      > 0);
+    BOOL hasExt = (SFP_ArrayCount(filter.allowedExtensions) > 0);
+    BOOL hasNames = (SFP_ArrayCount(filter.allowedFilenames) > 0);
+    BOOL hasPaths = (SFP_ArrayCount(filter.allowedPaths) > 0);
 
     if (!hasExt && !hasNames && !hasPaths) return YES;
 
@@ -383,9 +410,9 @@ static NSComparisonResult SFP_ItemComparator(id aObj, id bObj, void *ctx) {
     return [a.name caseInsensitiveCompare:b.name];
 }
 
-static UIColor *SFP_DirectoryColor(void)   { return [UIColor colorWithRed:0.05f green:0.42f blue:0.86f alpha:1.0f]; }
-static UIColor *SFP_GrayTextColor(void)    { return [UIColor colorWithRed:0.60f green:0.60f blue:0.60f alpha:1.0f]; }
-static UIColor *SFP_ErrorTextColor(void)   { return [UIColor colorWithRed:0.82f green:0.18f blue:0.18f alpha:1.0f]; }
+static UIColor *SFP_DirectoryColor(void) { return [UIColor colorWithRed:0.05f green:0.42f blue:0.86f alpha:1.0f]; }
+static UIColor *SFP_GrayTextColor(void) { return [UIColor colorWithRed:0.60f green:0.60f blue:0.60f alpha:1.0f]; }
+static UIColor *SFP_ErrorTextColor(void) { return [UIColor colorWithRed:0.82f green:0.18f blue:0.18f alpha:1.0f]; }
 static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f green:0.66f blue:0.38f alpha:1.0f]; }
 
 @interface SFPUploadViewController (SFPInternal)
@@ -393,17 +420,21 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
 @end
 
 @interface SFPFilePickerViewController () <UISearchBarDelegate, UIActionSheetDelegate> {
-    NSString                  *_directoryPath;
-    NSMutableArray            *_items;
-    NSMutableArray            *_visibleItems;
-    NSString                  *_searchText;
-    UISearchBar               *_searchBar;
-    id<SFPFilePickerDelegate>  _pickerDelegate;
-    SFPFilePickerFilter       *_filter;
-    BOOL                       _showsHidden;
-    BOOL                       _showsCancel;
-    BOOL                       _allowsHTTPUpload;
-    uint16_t                   _httpUploadStartPort;
+    NSString *_directoryPath;
+    NSMutableArray *_items;
+    NSMutableArray *_visibleItems;
+    NSString *_searchText;
+    UISearchBar *_searchBar;
+    id<SFPFilePickerDelegate> _pickerDelegate;
+    SFPFilePickerFilter *_filter;
+    BOOL _showsHidden;
+    BOOL _showsCancel;
+    BOOL _allowsHTTPUpload;
+    uint16_t _httpUploadStartPort;
+    SFPFilePickerViewController *_rootPicker;
+    UIViewController *_host;
+    BOOL _showsItself;
+    BOOL _presentedItself;
 }
 
 - (void)_loadContents;
@@ -416,6 +447,7 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
 - (SFPFilePickerViewController *)_childPickerForPath:(NSString *)path;
 - (void)_popAfterPermissionError;
 - (void)_uploadTapped;
+- (void)_returnToHost;
 
 @end
 @implementation SFPFilePickerViewController
@@ -538,6 +570,7 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
     [self _updateToolbarButtons];
     [self _loadContents];
 }
+
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
 
@@ -570,11 +603,26 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
     }
 }
 
+- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
+    return SFP_DeviceIsPad() || orientation == UIInterfaceOrientationPortrait;
+}
+
+- (BOOL)shouldAutorotate {
+    return YES;
+}
+
+- (NSUInteger)supportedInterfaceOrientations {
+    return SFP_SupportedOrientationMask();
+}
+
 - (BOOL)showsHiddenFiles { return _showsHidden; }
 
 - (void)setShowsHiddenFiles:(BOOL)v {
+    if (v == _showsHidden) return;
     _showsHidden = v;
-    [self _updateNavButtons];
+
+    if (!SFP_IsViewLoaded(self)) return;
+    [self _updateToolbarButtons];
     [self _loadContents];
 }
 
@@ -592,12 +640,52 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
     [_filter release];
     _filter = newFilter;
 
-    [self _loadContents];
+    if (SFP_IsViewLoaded(self)) [self _loadContents];
 }
 
 - (void)reloadDirectory {
-    [self _loadContents];
+    if (SFP_IsViewLoaded(self)) [self _loadContents];
 }
+
+- (void)showFromViewController:(UIViewController *)host {
+    _host = host;
+    _showsItself = YES;
+
+    UINavigationController *hostNav = host.navigationController;
+    if (hostNav) {
+        _presentedItself = NO;
+        self.showsCancelButton = NO;
+        [hostNav pushViewController:self animated:YES];
+        return;
+    }
+
+    _presentedItself = YES;
+    self.showsCancelButton = YES;
+
+    UINavigationController *nav =
+        [[[UINavigationController alloc] initWithRootViewController:self] autorelease];
+    if (SFP_DeviceIsPad() && [nav respondsToSelector:@selector(setModalPresentationStyle:)]) {
+        nav.modalPresentationStyle = UIModalPresentationFormSheet;
+    }
+    SFP_PresentModally(host, nav);
+}
+
+- (void)_returnToHost {
+    if (!_showsItself) return;
+    _showsItself = NO;
+
+    if (_presentedItself) {
+        SFP_DismissModally(_host);
+    } else {
+        [_host.navigationController popToViewController:_host animated:YES];
+    }
+}
+
+- (void)setRootController:(id)controller {}
+- (void)setParentController:(id)controller {}
+- (void)setSpecifier:(id)specifier {}
+- (void)willResignActive {}
+- (void)willBecomeActive {}
 
 - (void)_updateNavButtons {
     UIBarButtonItem *rightButton = nil;
@@ -674,6 +762,9 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
 }
 
 - (void)_cancelTapped {
+    [[self retain] autorelease];
+    [self _returnToHost];
+
     if ([_pickerDelegate respondsToSelector:@selector(filePickerDidCancel:)]) {
         [_pickerDelegate filePickerDidCancel:self];
     }
@@ -764,13 +855,13 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
         if (lstat([fullPath fileSystemRepresentation], &lst) != 0) continue;
 
         SFPFileItem *item = [[SFPFileItem alloc] init];
-        item.name     = name;
+        item.name = name;
         item.fullPath = fullPath;
 
         if (S_ISLNK(lst.st_mode)) {
             struct stat tst;
             if (stat([fullPath fileSystemRepresentation], &tst) == 0) {
-                item.type     = S_ISDIR(tst.st_mode)
+                item.type = S_ISDIR(tst.st_mode)
                               ? SFPItemTypeSymlinkToDirectory
                               : SFPItemTypeSymlinkToFile;
                 item.fileSize = (unsigned long long)tst.st_size;
@@ -792,7 +883,7 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
             item.type = SFPItemTypeDirectory;
 
         } else {
-            item.type     = SFPItemTypeFile;
+            item.type = SFPItemTypeFile;
             item.fileSize = (unsigned long long)lst.st_size;
         }
 
@@ -819,8 +910,8 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
 
     BOOL hasFilter = (_filter &&
                       (SFP_ArrayCount(_filter.allowedExtensions) > 0 ||
-                       SFP_ArrayCount(_filter.allowedFilenames)  > 0 ||
-                       SFP_ArrayCount(_filter.allowedPaths)      > 0));
+                       SFP_ArrayCount(_filter.allowedFilenames) > 0 ||
+                       SFP_ArrayCount(_filter.allowedPaths) > 0));
     BOOL isSearching = (_searchText && [_searchText length] > 0);
     NSString *msg = nil;
 
@@ -837,10 +928,10 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
     label.textColor = SFP_GrayTextColor();
     label.font = [UIFont systemFontOfSize:15.0f];
     label.numberOfLines = 0;
-    #pragma clang diagnostic push
-    #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    label.textAlignment = NSTextAlignmentCenter;
-    #pragma clang diagnostic pop
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    label.textAlignment = (__typeof__(label.textAlignment))UITextAlignmentCenter;
+#pragma clang diagnostic pop
     label.backgroundColor = [UIColor clearColor];
 
     self.tableView.backgroundView = label;
@@ -853,9 +944,10 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
                                                  delegate:_pickerDelegate];
 
     child.showsCancelButton = NO;
-    child.showsHiddenFiles  = _showsHidden;
+    child.showsHiddenFiles = _showsHidden;
     child.allowsHTTPUpload = _allowsHTTPUpload;
     child.httpUploadStartPort = _httpUploadStartPort;
+    child->_rootPicker = _rootPicker ? _rootPicker : self;
 
     return [child autorelease];
 }
@@ -939,7 +1031,7 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
 
     switch (item.type) {
         case SFPItemTypeSymlinkBroken:
-            textColor   = SFP_ErrorTextColor();
+            textColor = SFP_ErrorTextColor();
             detailColor = SFP_ErrorTextColor();
             break;
 
@@ -967,11 +1059,7 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
                        : UITableViewCellAccessoryNone;
 
     if ([cell respondsToSelector:@selector(textLabel)]) {
-        if (isDir) {
-            cell.textLabel.text = [NSString stringWithFormat:@"%@", displayName];
-        } else {
-            cell.textLabel.text = displayName;
-        }
+        cell.textLabel.text = displayName;
 
         cell.textLabel.textColor = textColor;
         cell.textLabel.font = [UIFont boldSystemFontOfSize:17.0f];
@@ -985,15 +1073,16 @@ static UIColor *SFP_SymlinkTextColor(void) { return [UIColor colorWithRed:0.38f 
             cell.detailTextLabel.shadowColor = [UIColor whiteColor];
             cell.detailTextLabel.shadowOffset = CGSizeMake(0, 1.0f);
         }
+
+        cell.imageView.image = iconImage;
+        cell.imageView.contentMode = UIViewContentModeCenter;
     } else {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
         cell.text = displayName;
+        cell.image = iconImage;
 #pragma clang diagnostic pop
     }
-
-    cell.imageView.image = iconImage;
-    cell.imageView.contentMode = UIViewContentModeCenter;
 
     return cell;
 }
@@ -1005,12 +1094,17 @@ didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 
     if (item.type == SFPItemTypeDirectory ||
         item.type == SFPItemTypeSymlinkToDirectory) {
+        [_searchBar resignFirstResponder];
         SFPFilePickerViewController *child = [self _childPickerForPath:item.fullPath];
         [self.navigationController pushViewController:child animated:YES];
 
     } else if (item.selectable) {
         [tableView deselectRowAtIndexPath:indexPath animated:YES];
-        [_pickerDelegate filePicker:self didSelectFileAtPath:item.fullPath];
+
+        [[self retain] autorelease];
+        NSString *path = [[item.fullPath retain] autorelease];
+        [(_rootPicker ? _rootPicker : self) _returnToHost];
+        [_pickerDelegate filePicker:self didSelectFileAtPath:path];
 
     } else {
         [tableView deselectRowAtIndexPath:indexPath animated:YES];
@@ -1029,8 +1123,8 @@ heightForHeaderInSection:(NSInteger)section {
 
 - (UIView *)tableView:(UITableView *)tableView
 viewForHeaderInSection:(NSInteger)section {
-    UIView *header = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, tableView.bounds.size.width, 28.0f)] autorelease];
-
+    UIView *header = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, tableView.bounds.size.width, 26.0f)] autorelease];
+    header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     header.backgroundColor = [UIColor colorWithWhite:0.9f alpha:1.0f];
 
     UIView *topLine = [[[UIView alloc] initWithFrame:CGRectMake(0, 0.0f, tableView.bounds.size.width, 1.0f)] autorelease];
@@ -1050,10 +1144,10 @@ viewForHeaderInSection:(NSInteger)section {
     label.textColor = [UIColor colorWithRed:0.29f green:0.34f blue:0.42f alpha:1.0f];
     label.shadowColor = [UIColor whiteColor];
     label.shadowOffset = CGSizeMake(0, 1.0f);
-    #pragma clang diagnostic push
-    #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    label.lineBreakMode = NSLineBreakByTruncatingTail;
-    #pragma clang diagnostic pop
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    label.lineBreakMode = (__typeof__(label.lineBreakMode))UILineBreakModeTailTruncation;
+#pragma clang diagnostic pop
     label.text = _directoryPath;
     [header addSubview:label];
 
@@ -1080,16 +1174,7 @@ viewForHeaderInSection:(NSInteger)section {
         nav.modalTransitionStyle = UIModalTransitionStyleCoverVertical;
     }
 
-    UIViewController *presenter = self.navigationController ?: self;
-
-    if ([presenter respondsToSelector:@selector(presentViewController:animated:completion:)]) {
-        [presenter presentViewController:nav animated:YES completion:nil];
-    } else {
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-        [presenter presentModalViewController:nav animated:YES];
-#pragma clang diagnostic pop
-    }
+    SFP_PresentModally(self.navigationController ?: (UIViewController *)self, nav);
 }
 
 @end

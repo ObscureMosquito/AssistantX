@@ -1,4 +1,3 @@
-#import "SFPCompatibility.h"
 #import "SFPUploadViewController.h"
 #import "HTTP/SFHTTPServer.h"
 
@@ -22,7 +21,7 @@
     if (self) {
         _directory = [directory copy];
         _startPort = startPort ? startPort : 8080;
-        _server    = [[SFHTTPServer alloc] init];
+        _server = [[SFHTTPServer alloc] init];
         self.title = @"HTTP Upload";
     }
     return self;
@@ -89,7 +88,10 @@
         _logLabel.font = [UIFont systemFontOfSize:13.0f];
     }
     _logLabel.numberOfLines = 0;
-    _logLabel.lineBreakMode = NSLineBreakByCharWrapping;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    _logLabel.lineBreakMode = (__typeof__(_logLabel.lineBreakMode))UILineBreakModeCharacterWrap;
+#pragma clang diagnostic pop
     _logLabel.text = @"";
     [_scrollView addSubview:_logLabel];
 
@@ -113,7 +115,10 @@
     _percentLabel.textColor = [UIColor whiteColor];
     _percentLabel.font = [UIFont boldSystemFontOfSize:13.0f];
     _percentLabel.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-    _percentLabel.textAlignment = NSTextAlignmentRight;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    _percentLabel.textAlignment = (__typeof__(_percentLabel.textAlignment))UITextAlignmentRight;
+#pragma clang diagnostic pop
     _percentLabel.text = @"0%";
     if ([[[UIDevice currentDevice] systemVersion] floatValue] < 7.0f) {
         _percentLabel.shadowColor = [UIColor colorWithWhite:0.0f alpha:0.5f];
@@ -142,6 +147,30 @@
     } else {
         [self _appendLog:@"Failed to start server."];
     }
+}
+
+static BOOL SFP_UploadIsPad(void) {
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 30200
+    UIDevice *device = [UIDevice currentDevice];
+    if ([device respondsToSelector:@selector(userInterfaceIdiom)]) {
+        return [device userInterfaceIdiom] == UIUserInterfaceIdiomPad;
+    }
+#endif
+    return NO;
+}
+
+- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
+    return SFP_UploadIsPad() || orientation == UIInterfaceOrientationPortrait;
+}
+
+- (BOOL)shouldAutorotate {
+    return YES;
+}
+
+- (NSUInteger)supportedInterfaceOrientations {
+    if (!SFP_UploadIsPad()) return 1 << UIInterfaceOrientationPortrait;
+    return (1 << UIInterfaceOrientationPortrait) | (1 << UIInterfaceOrientationPortraitUpsideDown) |
+           (1 << UIInterfaceOrientationLandscapeLeft) | (1 << UIInterfaceOrientationLandscapeRight);
 }
 
 - (void)willAnimateRotationToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation
@@ -242,12 +271,12 @@
     if (width < 1.0f) width = 1.0f;
 
     CGSize maxSize = CGSizeMake(width, 99999.0f);
-    #pragma clang diagnostic push
-    #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     CGSize fit = [_logLabel.text sizeWithFont:_logLabel.font
                             constrainedToSize:maxSize
                                 lineBreakMode:_logLabel.lineBreakMode];
-    #pragma clang diagnostic pop
+#pragma clang diagnostic pop
 
     _logLabel.frame = CGRectMake(8, 8, width, fit.height);
 

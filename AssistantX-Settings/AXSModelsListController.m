@@ -165,20 +165,12 @@ static NSString* AXSModelSize(NSString* path)
     SFPFilePickerFilter* filter = [[SFPFilePickerFilter alloc] init];
     filter.allowedExtensions = @[ AX_MODELS_EXTENSION ];
     SFPFilePickerViewController* picker = [SFPFilePickerViewController pickerWithFilter:filter delegate:self];
-    picker.showsCancelButton = YES;
     picker.allowsHTTPUpload = YES;
-    UINavigationController* nav = [[UINavigationController alloc] initWithRootViewController:picker];
-    [self presentViewController:nav animated:YES completion:nil];
-}
-
-- (void)filePickerDidCancel:(SFPFilePickerViewController*)picker
-{
-    [self dismissViewControllerAnimated:YES completion:nil];
+    [picker showFromViewController:self];
 }
 
 - (void)filePicker:(SFPFilePickerViewController*)picker didSelectFileAtPath:(NSString*)path
 {
-    [self dismissViewControllerAnimated:YES completion:nil];
     NSString* code = AXModelLanguageOfPath(path);
     if (!code) {
         [self axShowProblem:@"This file isn't a speech model for this version of "

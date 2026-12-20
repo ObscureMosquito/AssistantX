@@ -1,6 +1,6 @@
 Package: com.skyglow.assistantx
 Name: AssistantX
-Version: 1.3.1
+Version: 1.3.2
 Architecture: iphoneos-arm
 Description: A local implementation of the Siri server for iOS 5 to 7, on-device speech recognition, custom server support and plugins for custom intents.
 Maintainer: Requis
